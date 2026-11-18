@@ -40,6 +40,17 @@ let
   configGuardMessage = "config.json is managed by Nix; edit dotfiles.programs.paseo (settings or plugins) and run a home-manager switch";
 in
 daemon.overrideAttrs (old: {
+  # Metro's web export Babel-transforms packages/protocol's generated
+  # ws-outbound.aot.js (~12 MB) in a single worker. Node's default heap is
+  # 2 GB on machines under 15 GB of RAM and 4 GB above, so on a 7 GB
+  # macos-latest runner the worker dies on that file and the bundle hangs at
+  # 99.9% or fails with no message. Upstream sets this same value in
+  # nix/desktop-package.nix but not in the nix/package.nix we build; drop it
+  # once the daemon package carries it too.
+  env = (old.env or { }) // {
+    NODE_OPTIONS = "--max-old-space-size=4096";
+  };
+
   # Nix owns $PASEO_HOME/config.json, and the daemon's atomic save would rename a temp
   # file over the store symlink. Refuse the write so a Settings/CLI edit fails loudly
   # instead of surviving until the next home-manager switch silently reverts it.

@@ -328,6 +328,16 @@
               # Linux only: `mkHomeManagerSystem` always uses `nixOsPkgs`, so a darwin
               # variant would evaluate the non-darwin package set.
               home-eval = mkHomeEvalCheck "x86_64-linux";
+              skill-extra-references = linuxPkgs.callPackage ./checks/skill-extra-references {
+                mkHome =
+                  home:
+                  mkHomeManagerSystem {
+                    system = "x86_64-linux";
+                    user = "check";
+                    directory = "/home/check";
+                    inherit home;
+                  };
+              };
             };
         };
       templates = {

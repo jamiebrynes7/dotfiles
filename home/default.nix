@@ -17,6 +17,7 @@ in
   imports = [
     home
     ./profiles.nix
+    ./ai-skills.nix
     # Inert on Linux: mac-app-util's `systems` input is nix-systems/default-darwin,
     # so its `enable` default (does self.packages have this system?) is false there.
     inputs.mac-app-util.homeManagerModules.default

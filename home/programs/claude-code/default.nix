@@ -12,6 +12,7 @@ let
     variant = "cc";
     targetDir = ".claude/skills";
     skillsDirs = cfg.skillsDirs;
+    extraReferences = mapAttrs (_: skill: skill.extraReferences) config.dotfiles.ai.skills;
   };
 
   mcp = import ../../lib/ai/mcp { inherit lib; };

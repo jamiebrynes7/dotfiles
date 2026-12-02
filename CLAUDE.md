@@ -2,7 +2,7 @@
 
 Personal Nix-based system configuration for macOS and NixOS.
 
-Freshness: 2026-11-13
+Freshness: 2026-12-02
 
 ## Tech Stack
 
@@ -37,12 +37,14 @@ darwin/
 home/
   default.nix        # Auto-discovers program modules from home/programs/
   profiles.nix       # base (default on) and desktop (default off) profiles
+  ai-skills.nix      # dotfiles.ai.skills.*: options shared by every assistant's skills (see home/lib/ai/CLAUDE.md)
   programs/          # One module per tool — see "Program module pattern" below
   lib/ai/            # Shared AI assistant commands, skills, and tools — see home/lib/ai/CLAUDE.md
 templates/
   projects/          # go, typescript — scaffolded via `spark`
   systems/           # darwin, nixos, home-manager
-checks/              # home-eval.nix: home-manager config the x86_64-linux `home-eval` check evaluates (assertions + whole home, nothing built)
+checks/              # home-eval.nix: home-manager config the x86_64-linux `home-eval` check evaluates (assertions + whole home, nothing built);
+                     # skill-extra-references/: the x86_64-linux check for dotfiles.ai.skills.*.extraReferences
 modules/             # Cross-platform modules imported by mkDarwin/mkNixosSystem/mkHomeManagerSystem (nix-gc)
 crates/              # Rust workspace (empty, ready for future crates) — see crates/CLAUDE.md
 ts/                  # Repo-local paseo plugin source (paseo-plugin-<id>/) + buildPaseoPlugin/tsChecks overlay

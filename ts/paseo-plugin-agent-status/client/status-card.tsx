@@ -1,7 +1,7 @@
 import type { PluginTimelineItemProps } from "@getpaseo/plugin/client";
-import { ExternalLink, Icon } from "@getpaseo/plugin/client/ui";
+import { copyText, ExternalLink, Icon, useToast } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { StatusLink, StatusRow } from "../shared/status.ts";
 import { formatAge } from "../shared/age.ts";
 import { linkLabel } from "../shared/link-label.ts";
@@ -22,6 +22,26 @@ function useNow(): number {
 
 const LINK_ICONS: Record<string, string> = { pr: "GitPullRequest", review: "MessageSquareText" };
 
+function CopyLink({ url, colors }: { url: string; colors: Colors }) {
+  const toast = useToast();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Copy ${url}`}
+      hitSlop={6}
+      onPress={() =>
+        copyText(url).then(
+          () => toast.show("Copied link", { variant: "success" }),
+          () => toast.error("Couldn't copy link"),
+        )
+      }
+      style={styles.copy}
+    >
+      <Icon name="Copy" size={12} color={colors.foregroundMuted} />
+    </Pressable>
+  );
+}
+
 function LinkRow({ link, colors }: { link: StatusLink; colors: Colors }) {
   return (
     <View style={styles.row}>
@@ -31,6 +51,7 @@ function LinkRow({ link, colors }: { link: StatusLink; colors: Colors }) {
           {linkLabel(link)}
         </Text>
       </ExternalLink>
+      <CopyLink url={link.url} colors={colors} />
     </View>
   );
 }
@@ -80,4 +101,6 @@ const styles = StyleSheet.create({
   age: { fontSize: 11, lineHeight: 18 },
   waiting: { fontSize: 12, fontWeight: "500", lineHeight: 16, flex: 1 },
   link: { fontSize: 12, lineHeight: 16, textDecorationLine: "underline" },
+  // Centres the 12px icon on the 16px line of the link beside it.
+  copy: { paddingVertical: 2 },
 });

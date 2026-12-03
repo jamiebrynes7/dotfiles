@@ -1,5 +1,5 @@
 # Shared MCP server option types for AI assistant modules.
-# Used by claude-code and cursor modules.
+# Used by the claude-code module.
 { lib }:
 with lib;
 let

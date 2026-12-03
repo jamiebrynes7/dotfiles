@@ -3,8 +3,9 @@
 title: Package agent skills as Claude Code plugins
 status: todo
 type: epic
+priority: normal
 created_at: 2026-08-02T12:10:20Z
-updated_at: 2026-08-02T12:10:20Z
+updated_at: 2026-12-03T08:53:37Z
 ---
 
 **Goal:** Bundle skills and hooks into named Claude Code skills-directory plugins (`df-base`, `df-plannotator`, `df-beans`) so they can be enabled and disabled per project.
@@ -16,3 +17,7 @@ updated_at: 2026-08-02T12:10:20Z
 **Spec:** docs/specs/2026-08-02-agent-plugins.md
 
 All three design assumptions were verified empirically before planning (symlinked-file plugin trees are discovered; `defaultEnabled: false` holds and `enabledPlugins` overrides it; `claude plugin validate` runs offline). See the spec's Validation section.
+
+## Note (dotfiles-0xxh)
+
+Cursor support has been removed from this repo: `home/programs/cursor` and the `cursor` frontmatter variant no longer exist. Skip every Cursor step, file and expectation in this plan; Codex is the only assistant that flattens skills.

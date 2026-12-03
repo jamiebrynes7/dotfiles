@@ -1,5 +1,5 @@
 # Options shared by every assistant that installs the built-in AI skills
-# (claude-code, cursor, codex), so one setting reaches all three.
+# (claude-code, codex), so one setting reaches both.
 {
   config,
   lib,

@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-08-02T12:17:06Z
-updated_at: 2026-08-02T12:17:06Z
+updated_at: 2026-12-03T08:53:38Z
 parent: dotfiles-u1q7
 blocked_by:
     - dotfiles-0ivn
@@ -98,3 +98,7 @@ dotfiles.ai.plugins is now the only way to contribute skills.
 
 Bean: dotfiles-36nb"
 ```
+
+## Note (dotfiles-0xxh)
+
+Cursor support has been removed from this repo: `home/programs/cursor` and the `cursor` frontmatter variant no longer exist. Skip every Cursor step, file and expectation in this plan; Codex is the only assistant that flattens skills.

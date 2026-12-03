@@ -2,7 +2,6 @@
 name: retro
 description: Conduct a retrospective on a coding session, reporting what in the agent's setup should change so future runs go better.
 cc:disable-model-invocation: true
-cursor:disable-model-invocation: true
 ---
 
 # Retro
@@ -15,7 +14,6 @@ Review a coding session and suggest changes to the agent's **environment** (inst
    - Find the file yourself, by id, or by project and date plus a grep for the topic. Typical locations:
      - Claude Code: `~/.claude/projects/<cwd, with / and . replaced by ->/<session-id>.jsonl`
      - Codex: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`
-     - Cursor: `~/.cursor/projects/<path-slug>/agent-transcripts/<session-id>/`
    - Hand the path to a subagent, and tell it to parse the file with `jq` or a script rather than read it raw. If no subagent is available, grep the log; never read it whole.
    - Ask for evidence with record indices or timestamps:
      - user corrections, quoted;

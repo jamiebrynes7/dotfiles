@@ -1,5 +1,5 @@
 # Shared utilities for AI assistant skill file management.
-# Used by claude-code and cursor modules.
+# Used by the claude-code and codex modules.
 { lib, pkgs }:
 let
   inherit (import ../tools { inherit pkgs; }) processFrontmatter;
@@ -80,7 +80,7 @@ in
   # Build skill files for home.file, checking for conflicts.
   #
   # Arguments:
-  #   variant: Target variant ("cc", "cursor", or "codex") for frontmatter filtering
+  #   variant: Target variant ("cc" or "codex") for frontmatter filtering
   #   targetDir: Target directory relative to home (e.g., ".claude/skills")
   #   skillsDirs: List of paths to skill directories
   #   recursive: When true (default), home.file recreates the directory tree with

@@ -12,6 +12,7 @@ let
     variant = "cursor";
     targetDir = ".cursor/skills";
     skillsDirs = cfg.skillsDirs;
+    extraReferences = mapAttrs (_: skill: skill.extraReferences) config.dotfiles.ai.skills;
   };
 
   mcpTypes = import ./mcp-types.nix { inherit lib; };

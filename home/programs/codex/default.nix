@@ -12,6 +12,7 @@ let
     variant = "codex";
     targetDir = ".codex/skills";
     skillsDirs = cfg.skillsDirs;
+    extraReferences = mapAttrs (_: skill: skill.extraReferences) config.dotfiles.ai.skills;
     # Codex follows symlinked skill directories but ignores symlinked SKILL.md
     # files, so symlink the directory itself rather than recreating the tree.
     recursive = false;

@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-08-02T12:18:09Z
-updated_at: 2026-08-02T12:18:09Z
+updated_at: 2026-12-03T08:53:38Z
 parent: dotfiles-gq4t
 blocked_by:
     - dotfiles-e4zf
@@ -60,3 +60,7 @@ Plugin skills are invoked as df-base:<name> under Claude Code.
 
 Bean: dotfiles-kvar"
 ```
+
+## Note (dotfiles-0xxh)
+
+Cursor support has been removed from this repo: `home/programs/cursor` and the `cursor` frontmatter variant no longer exist. Skip every Cursor step, file and expectation in this plan; Codex is the only assistant that flattens skills.

@@ -224,7 +224,7 @@ runCommandLocal "paseo-repo-profiles"
     [ -f "$skill/notes.md" ] || fail "supporting file notes.md was not copied"
     grep -qx 'allowed-tools: Read' "$skill/SKILL.md" || fail "cc: key was not kept unprefixed"
     grep -qx 'Shared fixture body.' "$skill/SKILL.md" || fail "SKILL.md body was not kept"
-    if grep -qE '^(cc:|cursor:|codex:|globs:|model:)' "$skill/SKILL.md"; then
+    if grep -qE '^(cc:|codex:|globs:|model:)' "$skill/SKILL.md"; then
       fail "SKILL.md still carries another variant's keys"
     fi
 

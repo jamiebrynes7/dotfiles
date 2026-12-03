@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-08-02T12:14:11Z
-updated_at: 2026-08-02T12:14:11Z
+updated_at: 2026-12-03T08:53:37Z
 parent: dotfiles-jali
 blocked_by:
     - dotfiles-nx0d
@@ -143,3 +143,7 @@ Single declaration point for assistant plugins; no consumers yet.
 
 Bean: dotfiles-lnd7"
 ```
+
+## Note (dotfiles-0xxh)
+
+Cursor support has been removed from this repo: `home/programs/cursor` and the `cursor` frontmatter variant no longer exist. Skip every Cursor step, file and expectation in this plan; Codex is the only assistant that flattens skills.

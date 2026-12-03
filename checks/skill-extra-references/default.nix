@@ -1,5 +1,5 @@
 # Checks dotfiles.ai.skills.design-reviewer.extraReferences: a listed file lands in
-# the skill's references/ for claude-code, cursor and codex, next to the files the
+# the skill's references/ for claude-code and codex, next to the files the
 # skill ships; and a name that clashes with one of those, or with another entry,
 # fails evaluation naming the file.
 #
@@ -19,7 +19,6 @@ let
     dotfiles.programs = {
       claude-code.enable = true;
       codex.enable = true;
-      cursor.enable = true;
     };
     dotfiles.ai.skills.design-reviewer.extraReferences = references;
   };
@@ -27,7 +26,6 @@ let
   installed = (mkHome (homeWith [ extra ])).config.home.file;
   skillDirs = map (dir: installed."${dir}/design-reviewer".source) [
     ".claude/skills"
-    ".cursor/skills"
     ".codex/skills"
   ];
 

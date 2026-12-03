@@ -113,7 +113,7 @@ Defined in `home/profiles.nix` under `dotfiles.profiles`:
 
 ### AI library
 
-`home/lib/ai/` is a shared library (not a NixOS module) providing commands and skills for Claude Code and Cursor. It uses variant prefixes (`cc:`, `cursor:`) in YAML frontmatter to produce assistant-specific output from single source files. See `home/lib/ai/CLAUDE.md` for details.
+`home/lib/ai/` is a shared library (not a NixOS module) providing commands and skills for Claude Code and Codex. It uses variant prefixes (`cc:`, `codex:`) in YAML frontmatter to produce assistant-specific output from single source files. See `home/lib/ai/CLAUDE.md` for details.
 
 ### Specs
 
@@ -140,4 +140,4 @@ Subject format is `<area>: <imperative summary>`. The area names the part of the
 
 ## Boundaries
 
-`home/lib/ai/global-instructions.md` is deployed verbatim as the **global** agent instructions to `~/.claude/CLAUDE.md` (via the claude-code module) and `~/.codex/AGENTS.md` (via the codex module). Cursor is not wired up to it. Edits there affect every project for those assistants, not just this repo. Keep it assistant-agnostic; repo-specific guidance belongs in this file instead.
+`home/lib/ai/global-instructions.md` is deployed verbatim as the **global** agent instructions to `~/.claude/CLAUDE.md` (via the claude-code module) and `~/.codex/AGENTS.md` (via the codex module). Edits there affect every project for those assistants, not just this repo. Keep it assistant-agnostic; repo-specific guidance belongs in this file instead.

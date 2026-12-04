@@ -59,6 +59,13 @@ jobs:
               > "$RUNNER_TEMP/nimbus.netrc"
           fi
 
+      # Without a root daemon, the Linux build sandbox needs unprivileged user
+      # namespaces, which Ubuntu's AppArmor policy blocks by default. Nix's
+      # `sandbox-fallback` would then build unsandboxed without failing.
+      - name: Allow unprivileged user namespaces
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       # Supplying nix_conf replaces the action's `max-jobs = auto` default,
       # hence restating it.
       - uses: nixbuild/nix-quick-install-action@v36

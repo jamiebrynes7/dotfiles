@@ -110,7 +110,7 @@ Then invoke:
 plannotator annotate --gate --json docs/specs/YYYY-MM-DD-<topic>-tickets.md
 ```
 
-Set the Bash tool timeout to `1800000` ms (30 minutes) so the user has enough time to review. The command returns `{"decision": "approved"|"annotated"|"dismissed", "feedback": "..."}`:
+The review can take the user a while. Run the command in the background if your shell tool notifies you when a background command exits, and allow it at least 30 minutes; otherwise run it in the foreground with a 30-minute (`1800000` ms) timeout. The command returns `{"decision": "approved"|"annotated"|"dismissed", "feedback": "..."}`:
 
 - **`approved`** — delete the breakdown file (`rm -f <path>`) and emit the plan below.
 - **`annotated`** — treat each annotation block as an instruction: revise the breakdown (merge, split, re-edge, re-slice), then re-run plannotator. Loop until `approved`.

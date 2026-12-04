@@ -45,6 +45,14 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
 
+      # beans' update.sh computes its vendor and pnpm hashes by building
+      # fixed-output derivations. Without a root daemon the sandbox needs
+      # unprivileged user namespaces, which Ubuntu's AppArmor policy blocks;
+      # Nix would then build them unsandboxed, and a hash taken that way may
+      # not reproduce on a sandboxed builder.
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Install Nix
         uses: nixbuild/nix-quick-install-action@v36
 

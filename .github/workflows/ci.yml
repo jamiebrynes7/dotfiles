@@ -67,11 +67,14 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       # Supplying nix_conf replaces the action's `max-jobs = auto` default,
-      # hence restating it.
+      # hence restating it. `always-allow-substitutes` matches the Determinate
+      # installer: without it, `allowSubstitutes = false` derivations
+      # (writeText, runCommandLocal) build locally instead of coming from nimbus.
       - uses: nixbuild/nix-quick-install-action@v36
         with:
           nix_conf: |
             max-jobs = auto
+            always-allow-substitutes = true
             netrc-file = ${{ runner.temp }}/nimbus.netrc
 
       # Adds nimbus as a substituter and pushes every output built after it.

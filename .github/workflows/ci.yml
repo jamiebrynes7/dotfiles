@@ -44,26 +44,42 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           NIMBUS_READ_TOKEN: op://dev-dotfiles/nimbus-gha-dotfiles/credential
 
-      # Written before Nix is installed. With `id-token: write` the installer
-      # logs Determinate Nixd in to FlakeHub, which repoints `netrc-file` at its
-      # own managed file; `additionalNetrcSources` merges ours into it. Without
-      # a login, the `netrc-file` below applies directly. macOS's BSD `install`
-      # has no `-D`, hence mkdir + tee.
+      # Single-user Nix reads the netrc as the runner user, not root, so it must
+      # not be written with sudo: an unreadable netrc turns every nimbus read
+      # into a 401, which Nix treats as a cache miss and builds through. Left
+      # empty when there is no token.
       - name: Write nimbus netrc
-        if: steps.op.outputs.NIMBUS_READ_TOKEN != ''
         env:
           NIMBUS_READ_TOKEN: ${{ steps.op.outputs.NIMBUS_READ_TOKEN }}
         run: |
-          sudo mkdir -p /etc/nix /etc/determinate
-          (umask 077 && printf 'machine nimbus.jb7.sh login gha-dotfiles password %s\n' "$NIMBUS_READ_TOKEN" \
-            | sudo tee /etc/nix/netrc > /dev/null)
-          echo '{"authentication":{"additionalNetrcSources":["/etc/nix/netrc"]}}' \
-            | sudo tee /etc/determinate/config.json > /dev/null
+          umask 077
+          : > "$RUNNER_TEMP/nimbus.netrc"
+          if [ -n "$NIMBUS_READ_TOKEN" ]; then
+            printf 'machine nimbus.jb7.sh login gha-dotfiles password %s\n' "$NIMBUS_READ_TOKEN" \
+              > "$RUNNER_TEMP/nimbus.netrc"
+          fi
 
-      - uses: DeterminateSystems/nix-installer-action@v21
+      # Supplying nix_conf replaces the action's `max-jobs = auto` default,
+      # hence restating it.
+      - uses: nixbuild/nix-quick-install-action@v36
         with:
-          extra-conf: |
-            netrc-file = /etc/nix/netrc
+          nix_conf: |
+            max-jobs = auto
+            netrc-file = ${{ runner.temp }}/nimbus.netrc
+
+      # TEMPORARY (dotfiles-dss0): fails if Linux builds fall back to running
+      # unsandboxed, which sandbox-fallback would otherwise do silently.
+      - name: Probe sandbox
+        if: runner.os == 'Linux'
+        run: |
+          nix config show | grep -E '^(sandbox|sandbox-fallback|max-jobs|netrc-file) '
+          nix build --no-link --print-build-logs --impure --expr "
+            derivation {
+              name = \"sandbox-probe-$(date +%s)\";
+              system = builtins.currentSystem;
+              builder = \"/bin/sh\";
+              args = [ \"-c\" \"if [ -e /usr/bin ] || [ -e $HOME ]; then echo UNSANDBOXED; exit 1; fi; echo sandboxed; : > \$out\" ];
+            }"
 
       # Adds nimbus as a substituter and pushes every output built after it.
       # Only master pushes: the trust rule binds refs/heads/master, because

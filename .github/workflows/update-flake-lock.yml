@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v21
+        uses: nixbuild/nix-quick-install-action@v36
 
       # nixpkgs and nixpkgs-darwin are two Hydra-gated pointers into the same
       # release-26.05 history, so they differ only in staleness and are always

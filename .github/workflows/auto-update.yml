@@ -37,7 +37,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v21
+        uses: nixbuild/nix-quick-install-action@v36
 
       # Every script runs even if an earlier one fails, so one broken upstream
       # cannot block every other package's update. Failures are collected and

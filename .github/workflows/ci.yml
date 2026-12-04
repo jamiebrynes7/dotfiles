@@ -29,7 +29,7 @@ jobs:
       pull-requests: write # the changed-checks comment
       id-token: write # niks3-action's OIDC push to nimbus
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The base commit is evaluated from local history.
           fetch-depth: 0

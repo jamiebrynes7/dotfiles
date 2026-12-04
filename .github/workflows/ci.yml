@@ -74,20 +74,6 @@ jobs:
             max-jobs = auto
             netrc-file = ${{ runner.temp }}/nimbus.netrc
 
-      # TEMPORARY (dotfiles-dss0): fails if Linux builds fall back to running
-      # unsandboxed, which sandbox-fallback would otherwise do silently.
-      - name: Probe sandbox
-        if: runner.os == 'Linux'
-        run: |
-          nix config show | grep -E '^(sandbox|sandbox-fallback|max-jobs|netrc-file) '
-          nix build --no-link --print-build-logs --impure --expr "
-            derivation {
-              name = \"sandbox-probe-$(date +%s)\";
-              system = builtins.currentSystem;
-              builder = \"/bin/sh\";
-              args = [ \"-c\" \"if [ -e /usr/bin ] || [ -e $HOME ]; then echo UNSANDBOXED; exit 1; fi; echo sandboxed; : > \$out\" ];
-            }"
-
       # Adds nimbus as a substituter and pushes every output built after it.
       # Only master pushes: the trust rule binds refs/heads/master, because
       # nimbus signs whatever it is sent and master's builds substitute it.

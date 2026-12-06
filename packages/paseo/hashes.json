@@ -1,14 +1,14 @@
 {
-  "version": "0.19.1",
-  "tag": "v0.19.1",
+  "version": "0.19.2",
+  "tag": "v0.19.2",
   "src": {
-    "hash": "sha256-ajlMOBIYZrfBM1UeWGvrDDgmZ/aqaisr30nCxBJ5GDw="
+    "hash": "sha256-3Ep7S/r+JzB9VZveR+wGPBNTTdaEsKMzfzGOKC1lG7w="
   },
-  "npmDepsHash": "sha256-xt1xi8llKklgr6gn21Ae+Jmdke4bjMZ0F+CnR1bh8UE=",
+  "npmDepsHash": "sha256-m0ZCp6m2nqQfJt/W5F/YnnVK2NzWlI1cpDmLF2unjHA=",
   "desktop": {
     "aarch64-darwin": {
-      "artifact": "Paseo-0.19.1-arm64.zip",
-      "hash": "sha512-FGvQJzftmANiazRBubChidZzrzw5KORMdXDUq1QyNGI5ZDvB/aBdsUbQL3BZIC39f8racQ7pcCzbtuUXbzo5HQ=="
+      "artifact": "Paseo-0.19.2-arm64.zip",
+      "hash": "sha512-bwHxOB2BdrIQ+rlu6lOIUFw2PCO373KZmvslQvKbRRco67TJz6pyZmiO0d6zNWO202D2i4g4H9CfwlSa0LmByg=="
     }
   }
 }

@@ -18,6 +18,7 @@ export interface Status {
   summary: string;
   waitingOn?: string;
   links?: StatusLink[];
+  archivable?: boolean;
   setAt: number;
 }
 

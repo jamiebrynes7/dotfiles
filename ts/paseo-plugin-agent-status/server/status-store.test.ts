@@ -74,3 +74,14 @@ test("retain drops agents that no longer exist", async () => {
   await store.flush();
   assert.deepEqual(Object.keys(JSON.parse(await readFile(file, "utf8")).agents), ["kept"]);
 });
+
+test("an archivable status survives reopening, and one saved before the flag existed reads as not archivable", async () => {
+  const file = await stateFile();
+  const first = await openStatusStore(file);
+  first.set("agent-1", { status: { summary: "Done", archivable: true, setAt: 1 }, rowId: "status-a" });
+  await first.flush();
+  assert.equal((await openStatusStore(file)).get("agent-1")?.status.archivable, true);
+
+  const legacy = await stateFile(JSON.stringify({ version: 1, agents: { "agent-2": { status, rowId: "status-b" } } }));
+  assert.equal((await openStatusStore(legacy)).get("agent-2")?.status.archivable, undefined);
+});

@@ -1,7 +1,7 @@
 import { defineAgentTool, type PluginHookContext, type PluginServerContext } from "@getpaseo/plugin/server";
 import { createStatusRows } from "./server/status-rows.ts";
 import { openStatusStore } from "./server/status-store.ts";
-import { statusInputSchema } from "./shared/status.ts";
+import { statusFromInput, statusInputSchema } from "./shared/status.ts";
 import { SET_STATUS_TOOL, STATUS_ENV } from "./shared/tool-contract.ts";
 
 const DESCRIPTION = `Set the status shown at the bottom of your chat, so the user can tell at a glance what you are doing and what you are waiting on when they come back to you among many parallel agents. It appears when your turn ends.
@@ -9,8 +9,9 @@ const DESCRIPTION = `Set the status shown at the bottom of your chat, so the use
 Call it when you start a task, whenever your phase changes, and always before you end a turn, even if the status is unchanged.
 
 - summary: the task and where it stands, e.g. "Fixing the flaky auth test" or "Auth test fixed, all tests pass". Don't repeat what you are blocked on here; that goes in waiting_on. At most 80 characters.
-- waiting_on: set whenever you are blocked, e.g. "CI on #1234". Use "you" (optionally with what you need, e.g. "you: pick raise or clamp") when you need the user's input or have finished. Omit it while you are working. At most 60 characters.
-- links: up to 3 links worth opening, each with a kind: "pr" for the task's pull request, "review" for a review page awaiting the user (e.g. a Plannotator spec or docs review), "other" for anything else. Pass every link that still applies on every call, since each call replaces the whole status. Omit it when there are none.`;
+- waiting_on: set whenever you are blocked, e.g. "CI on #1234". Use "you" (optionally with what you need, e.g. "you: pick raise or clamp") when you need the user's input or decision. Omit it while you are working, and when you have finished. At most 60 characters.
+- links: up to 3 links worth opening, each with a kind: "pr" for the task's pull request, "review" for a review page awaiting the user (e.g. a Plannotator spec or docs review), "other" for anything else. Pass every link that still applies on every call, since each call replaces the whole status. Omit it when there are none.
+- archivable: set it to true when you have finished and nothing is left for you to do or ask: the work is done and recorded, or you filed a reminder to pick it up later. The user gets a one-click Archive button. It can't go with waiting_on. Omit it otherwise; a later call without it removes the button.`;
 
 const PAGE_LIMIT = 200;
 
@@ -49,12 +50,7 @@ export default function contribute(server: PluginServerContext) {
     description: DESCRIPTION,
     input: statusInputSchema,
     async execute(input, { agent }) {
-      (await rows).record(agent.id, {
-        summary: input.summary,
-        ...(input.waiting_on ? { waitingOn: input.waiting_on } : {}),
-        ...(input.links ? { links: input.links } : {}),
-        setAt: Date.now(),
-      });
+      (await rows).record(agent.id, statusFromInput(input, Date.now()));
       return { text: "Status updated." };
     },
   });

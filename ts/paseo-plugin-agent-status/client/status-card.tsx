@@ -1,6 +1,6 @@
-import type { PluginTimelineItemProps } from "@getpaseo/plugin/client";
+import { useAgent, usePaseo, type PluginTimelineItemProps } from "@getpaseo/plugin/client";
 import { copyText, ExternalLink, Icon, useToast } from "@getpaseo/plugin/client/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { StatusLink, StatusRow } from "../shared/status.ts";
 import { formatAge } from "../shared/age.ts";
@@ -56,7 +56,69 @@ function LinkRow({ link, colors }: { link: StatusLink; colors: Colors }) {
   );
 }
 
-function StatusCard({ status, colors }: { status: Status; colors: Colors }) {
+// Archiving a busy agent would cut off its turn or the shells and monitors it left
+// running, so the button waits until it is idle with nothing in the background. An
+// agent the client has no snapshot of reads as busy. Hosts before 0.20 send no
+// `backgroundWork`, which reads as none.
+function useArchivable(agentId: string) {
+  const ref = useAgent(agentId, (agent) => agent.ref);
+  const idle = useAgent(agentId, (agent) => agent.status === "idle" && (agent.backgroundWork?.count ?? 0) === 0);
+  return idle === true && ref !== null ? ref : null;
+}
+
+function ArchiveButton({ agentId, colors }: { agentId: string; colors: Colors }) {
+  const paseo = usePaseo();
+  const ref = useArchivable(agentId);
+  const [archiving, setArchiving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  if (ref === null) return null;
+
+  function archive() {
+    if (ref === null) return;
+    setArchiving(true);
+    setError(null);
+    // On success the agent leaves the list and the card unmounts with it.
+    paseo.agents
+      .ref(ref)
+      .archive()
+      .catch((cause: unknown) => {
+        if (mounted.current) setError(cause instanceof Error ? cause.message : String(cause));
+      })
+      .finally(() => {
+        if (mounted.current) setArchiving(false);
+      });
+  }
+
+  return (
+    <View style={styles.archiveRow}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Archive this agent"
+        disabled={archiving}
+        onPress={archive}
+        style={[styles.archive, { backgroundColor: colors.accent, borderColor: colors.accent }, archiving && styles.disabled]}
+      >
+        <Icon name="Archive" size={12} color={colors.accentForeground} />
+        <Text style={[styles.archiveLabel, { color: colors.accentForeground }]}>{archiving ? "Archiving…" : "Archive"}</Text>
+      </Pressable>
+      {error ? (
+        <Text style={[styles.error, { color: colors.statusDanger }]} numberOfLines={2}>
+          Could not archive: {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function StatusCard({ agentId, status, colors }: { agentId: string; status: Status; colors: Colors }) {
   const now = useNow();
   return (
     <View style={[styles.card, { backgroundColor: colors.surface1, borderColor: colors.border }]}>
@@ -75,6 +137,7 @@ function StatusCard({ status, colors }: { status: Status; colors: Colors }) {
           </Text>
         </View>
       ) : null}
+      {status.archivable ? <ArchiveButton agentId={agentId} colors={colors} /> : null}
       {status.links?.map((link, index) => (
         <LinkRow key={index} link={link} colors={colors} />
       ))}
@@ -82,9 +145,9 @@ function StatusCard({ status, colors }: { status: Status; colors: Colors }) {
   );
 }
 
-export function StatusCardView({ item, theme }: PluginTimelineItemProps<StatusRow>) {
+export function StatusCardView({ agentId, item, theme }: PluginTimelineItemProps<StatusRow>) {
   if ("superseded" in item.data) return null;
-  return <StatusCard status={item.data} colors={theme.colors} />;
+  return <StatusCard agentId={agentId} status={item.data} colors={theme.colors} />;
 }
 
 const styles = StyleSheet.create({
@@ -101,6 +164,21 @@ const styles = StyleSheet.create({
   age: { fontSize: 11, lineHeight: 18 },
   waiting: { fontSize: 12, fontWeight: "500", lineHeight: 16, flex: 1 },
   link: { fontSize: 12, lineHeight: 16, textDecorationLine: "underline" },
+  // Indented past the 14px summary icon and its gap, so the button lines up with the
+  // summary text, and set apart from it since it is the card's one action.
+  archiveRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, marginBottom: 2, paddingLeft: 22 },
+  archive: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 5,
+    paddingHorizontal: 14,
+  },
+  archiveLabel: { fontSize: 12, fontWeight: "600", lineHeight: 16 },
+  disabled: { opacity: 0.5 },
+  error: { fontSize: 12, lineHeight: 16, flex: 1 },
   // Centres the 12px icon on the 16px line of the link beside it.
   copy: { paddingVertical: 2 },
 });

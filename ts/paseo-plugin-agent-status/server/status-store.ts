@@ -9,6 +9,7 @@ const StoredAgent = z.object({
     summary: z.string(),
     waitingOn: z.string().optional(),
     links: z.array(statusLinkSchema).optional(),
+    archivable: z.boolean().optional(),
     setAt: z.number(),
   }),
   rowId: z.string().optional(),

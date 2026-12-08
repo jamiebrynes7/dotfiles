@@ -115,3 +115,15 @@ test("restore does nothing for an agent that never had a row placed", async () =
   await rows.restore(timeline.paseo, "agent-1");
   assert.deepEqual(timeline.rows, []);
 });
+
+test("an archivable status reaches its row, and the next status without the flag replaces it", async () => {
+  const rows = createStatusRows(memoryStore());
+  const timeline = fakeTimeline();
+  const done = { summary: "Done", archivable: true, setAt: 3 };
+  rows.record("agent-1", done);
+  await rows.showAtBottom(timeline.paseo, "agent-1");
+  assert.deepEqual(timeline.visible(), [done]);
+  rows.record("agent-1", first);
+  await rows.showAtBottom(timeline.paseo, "agent-1");
+  assert.deepEqual(timeline.visible(), [first]);
+});

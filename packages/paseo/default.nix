@@ -38,6 +38,10 @@ let
   # Sentinel shared by the postPatch guard below and the postInstall assertion.
   # Keep it quote-free: it is interpolated into a TypeScript string literal.
   configGuardMessage = "config.json is managed by Nix; edit dotfiles.programs.paseo (settings or plugins) and run a home-manager switch";
+
+  # Marks the early return the postPatch adds to the Claude provider's notification
+  # mapping. Quote-free for the same reason as the guard message above.
+  stopHookNoticeMarker = "dotfiles: no timeline row for stop-hook notices";
 in
 daemon.overrideAttrs (old: {
   # Metro's web export Babel-transforms packages/protocol's generated
@@ -75,6 +79,17 @@ daemon.overrideAttrs (old: {
       echo "paseo: expected the config-write guard in 2 save functions, found $guards" >&2
       exit 1
     fi
+
+    # Claude Code sends a "stop-hook-error" notice whenever a Stop hook blocks a turn,
+    # and since 0.19 the daemon turns every Claude notice into a warning row. The
+    # agent-status plugin's Stop hook blocks by design whenever an agent ends a turn
+    # without set_status, so each of those turns left a "stop hook problem" row. Skip
+    # the row but keep the log line above it, so a hook that really fails still shows
+    # in the daemon log.
+    substituteInPlace packages/server/src/server/agent/providers/claude/agent.ts \
+      --replace-fail '    // Claude Code'"'"'s transcript shortcut only works in its terminal UI.' \
+                     '    if (message.key === "stop-hook-error") return; // ${stopHookNoticeMarker}
+    // Claude Code'"'"'s transcript shortcut only works in its terminal UI.'
   '';
 
   # Ship node-pty's native addon, which upstream's build drops on the floor.
@@ -118,6 +133,11 @@ daemon.overrideAttrs (old: {
 
     mkdir -p "$out/lib/paseo/$ptyDir/prebuilds"
     cp -a "$prebuild" "$out/lib/paseo/$prebuild"
+
+    if ! grep -rq --include=agent.js ${lib.escapeShellArg stopHookNoticeMarker} "$out/lib/paseo"; then
+      echo "paseo: stop-hook notice patch missing from the built daemon" >&2
+      exit 1
+    fi
 
     # --replace-fail proves the source changed; this proves the guard reached $out.
     # Only the compiled module counts: a source map or shipped .ts would also match.

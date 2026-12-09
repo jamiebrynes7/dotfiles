@@ -45,7 +45,9 @@ function CopyLink({ url, colors }: { url: string; colors: Colors }) {
 function LinkRow({ link, colors }: { link: StatusLink; colors: Colors }) {
   return (
     <View style={styles.row}>
-      <Icon name={LINK_ICONS[link.kind] ?? "Link"} size={12} color={colors.foregroundMuted} />
+      <View style={styles.iconSlot}>
+        <Icon name={LINK_ICONS[link.kind] ?? "Link"} size={12} color={colors.foregroundMuted} />
+      </View>
       <ExternalLink href={link.url} accessibilityLabel={`Open ${link.url}`}>
         <Text style={[styles.link, { color: colors.foregroundMuted }]} numberOfLines={1}>
           {linkLabel(link)}
@@ -131,16 +133,18 @@ function StatusCard({ agentId, status, colors }: { agentId: string; status: Stat
       </View>
       {status.waitingOn ? (
         <View style={styles.row}>
-          <Icon name="Hourglass" size={12} color={colors.statusWarning} />
+          <View style={styles.iconSlot}>
+            <Icon name="Hourglass" size={12} color={colors.statusWarning} />
+          </View>
           <Text style={[styles.waiting, { color: colors.statusWarning }]} numberOfLines={2}>
             Waiting on {status.waitingOn}
           </Text>
         </View>
       ) : null}
-      {status.archivable ? <ArchiveButton agentId={agentId} colors={colors} /> : null}
       {status.links?.map((link, index) => (
         <LinkRow key={index} link={link} colors={colors} />
       ))}
+      {status.archivable ? <ArchiveButton agentId={agentId} colors={colors} /> : null}
     </View>
   );
 }
@@ -160,12 +164,16 @@ const styles = StyleSheet.create({
   },
   // Icons sit on the first line of text rather than centring on a wrapped block.
   row: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  // The 12px icons take the 14px summary icon's width, so every line's text, and the
+  // Archive button, starts at the same indent.
+  iconSlot: { width: 14, alignItems: "center" },
   summary: { fontSize: 13, fontWeight: "600", lineHeight: 18, flex: 1 },
   age: { fontSize: 11, lineHeight: 18 },
   waiting: { fontSize: 12, fontWeight: "500", lineHeight: 16, flex: 1 },
   link: { fontSize: 12, lineHeight: 16, textDecorationLine: "underline" },
-  // Indented past the 14px summary icon and its gap, so the button lines up with the
-  // summary text, and set apart from it since it is the card's one action.
+  // Indented past the 14px icon slot and its gap, so the button lines up with the text
+  // above. It closes the card, set apart from the lines above since it is the card's
+  // one action.
   archiveRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, marginBottom: 2, paddingLeft: 22 },
   archive: {
     flexDirection: "row",

@@ -1,25 +1,25 @@
 {
-  "version": "0.175.0",
+  "version": "0.177.0",
   "platforms": {
     "aarch64-darwin": {
       "artifact": "aarch64-apple-darwin",
-      "hash": "sha256-JWVw+OIHjoYL8osD7dD0SU8wQjp6yH39bE6hJjsmPD0=",
-      "codeModeHostHash": "sha256-HStROnHPp3FWhP05Aslz6wmNcIjEIGgUnFTwF9quVFM="
+      "hash": "sha256-8499OVvmHEZB4+QKes/rfNkXPastBvumhXtfRILg550=",
+      "codeModeHostHash": "sha256-+6aPl/wvSgpX4XUFr4QFYxAOxe4Mg8+lqhI7FjMP4Mk="
     },
     "x86_64-darwin": {
       "artifact": "x86_64-apple-darwin",
-      "hash": "sha256-NWdCCcRysE+0WMpNAvRmUrKd4l1TfNfuo88huAMeM1Y=",
-      "codeModeHostHash": "sha256-Ae3SD7WUEXtUgnOpD+G9JOG54ErkIjiQ66EQqz/UD3Q="
+      "hash": "sha256-fCWTMtWpqViYqqWynQQqae49pMUhD5InHsYzxTAvNew=",
+      "codeModeHostHash": "sha256-pI4nIcC+E1hGL173RGlTuCZ0bIQv8/S+6sxGxB1FK3M="
     },
     "aarch64-linux": {
       "artifact": "aarch64-unknown-linux-musl",
-      "hash": "sha256-wKIwmK4jXLQzbgT+hqGdwP/IG8vMB/fBzF453IjhG60=",
-      "codeModeHostHash": "sha256-BPFgx/4AZ4y9MH3uIofTC/0EMnol+2vpRZZsS/oJFhE="
+      "hash": "sha256-ZVqoNOqSNcza4tFzt3EPjnjDoJCtUYDQcAQCes8mRSg=",
+      "codeModeHostHash": "sha256-AXbwUdzHykCAEFUtNlJalg5xooOV4ZXtu33Ri7RfHrs="
     },
     "x86_64-linux": {
       "artifact": "x86_64-unknown-linux-musl",
-      "hash": "sha256-ntIRC08KJ5L6p+5aa+wsVsFCBEcK/73vDwPEwYQpnEI=",
-      "codeModeHostHash": "sha256-vno1DbCr3nL+ipRfiTmFK170OQ3D4SvgqqcEPyO/K8o="
+      "hash": "sha256-36dTC43rqA1OBdrgVyML5ZspugS8ajdxxEFHRLKG4tc=",
+      "codeModeHostHash": "sha256-Ah7K2FC1/nAi1xV4Emh6/q/sghw9bW+REvVUGCaVf+w="
     }
   }
 }

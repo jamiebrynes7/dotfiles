@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  board,
+  boardCount,
   columnCounts,
-  laneCount,
   layout,
+  NO_EPIC_KEY,
   progress,
+  resolveSelection,
+  sidebar,
+  visibleEntries,
   anyFeatureRowExpanded,
   withFeatureRowsCollapsed,
+  type Board,
   type Lane,
 } from "./layout.ts";
 import type { BoardBean } from "./rpc.ts";
@@ -157,31 +163,6 @@ test("a lane with no visible cards is omitted", () => {
     false,
   );
   assert.deepEqual(shape(lanes), []);
-});
-
-test("lanes of completed or scrapped epics start collapsed", () => {
-  const lanes = layout(
-    [
-      bean("open", { type: "epic" }),
-      bean("done", { type: "epic", status: "completed" }),
-      bean("dropped", { type: "epic", status: "scrapped" }),
-      bean("a", { parentId: "open" }),
-      bean("b", { parentId: "done", implicitStatus: "completed" }),
-      bean("c", { parentId: "dropped", implicitStatus: "scrapped" }),
-      bean("d"),
-    ],
-    true,
-    false,
-  );
-  assert.deepEqual(
-    lanes.map((lane) => [lane.epic?.id ?? null, lane.collapsedByDefault]),
-    [
-      ["open", false],
-      ["done", true],
-      ["dropped", true],
-      [null, false],
-    ],
-  );
 });
 
 test("lanes order by epic priority then title; cards by priority then newest", () => {
@@ -491,10 +472,10 @@ test("counts leave out context cards", () => {
     bean("loose"),
   ];
   const [searched] = layout(beans, false, false, new Set(["t1", "loose"]));
-  assert.equal(laneCount(searched), 2);
+  assert.equal(boardCount(searched), 2);
   assert.deepEqual(columnCounts(searched), [0, 2, 0, 0]);
   const [full] = layout(beans, false, false);
-  assert.equal(laneCount(full), 4);
+  assert.equal(boardCount(full), 4);
   assert.deepEqual(columnCounts(full), [0, 3, 1, 0]);
 });
 
@@ -576,8 +557,8 @@ test("search and archive together: an archived, unmatched feature is context for
   assert.equal(layout(beans, false, false, new Set(["f1"]))[0].rows[0].featureIsContext, true);
 });
 
-function collapseBoard() {
-  return layout(
+function collapseBoard(): Board {
+  return board(
     [
       bean("e1", { type: "epic" }),
       bean("f1", { type: "feature", parentId: "e1" }),
@@ -588,34 +569,194 @@ function collapseBoard() {
     ],
     false,
     false,
+    null,
+    null,
   );
 }
 
-test("collapsing all feature rows writes only rows off their default, leaving lane keys alone", () => {
-  const lanes = collapseBoard();
-  const saved = { e1: true, "no-epic": false, f1: false, f2: false, gone: false };
-  assert.deepEqual(withFeatureRowsCollapsed(saved, lanes, true), {
+test("collapsing all feature rows writes only rows off their default, leaving other keys alone", () => {
+  const all = collapseBoard();
+  const saved = { e1: true, "group:completed": false, f1: false, f2: false, gone: false };
+  assert.deepEqual(withFeatureRowsCollapsed(saved, all, true), {
     e1: true,
-    "no-epic": false,
+    "group:completed": false,
     f1: true,
     gone: false,
   });
-  assert.deepEqual(withFeatureRowsCollapsed(saved, lanes, false), {
+  assert.deepEqual(withFeatureRowsCollapsed(saved, all, false), {
     e1: true,
-    "no-epic": false,
+    "group:completed": false,
     f2: false,
     gone: false,
   });
 });
 
-test("any feature row expanded: defaults, saved overrides, and rows in collapsed lanes", () => {
-  const lanes = collapseBoard();
+test("any feature row expanded: defaults and saved overrides", () => {
+  const all = collapseBoard();
   // f1 defaults open, f2 (completed) defaults collapsed.
-  assert.equal(anyFeatureRowExpanded({}, lanes), true);
-  assert.equal(anyFeatureRowExpanded({ f1: true }, lanes), false);
-  assert.equal(anyFeatureRowExpanded({ f1: true, f2: false }, lanes), true);
-  // f1 is out of sight in its collapsed lane, so only f2 counts.
-  assert.equal(anyFeatureRowExpanded({ e1: true }, lanes), false);
-  // With every lane collapsed, every row counts again.
-  assert.equal(anyFeatureRowExpanded({ e1: true, "no-epic": true }, lanes), true);
+  assert.equal(anyFeatureRowExpanded({}, all), true);
+  assert.equal(anyFeatureRowExpanded({ f1: true }, all), false);
+  assert.equal(anyFeatureRowExpanded({ f1: true, f2: false }, all), true);
+});
+
+test("the collapse-features helpers touch only the selected board's rows", () => {
+  const beans = [
+    bean("e1", { type: "epic" }),
+    bean("f1", { type: "feature", parentId: "e1" }),
+    bean("t1", { parentId: "f1" }),
+    bean("f2", { type: "feature" }),
+    bean("t2", { parentId: "f2" }),
+  ];
+  const e1 = board(beans, false, false, null, "e1");
+  assert.deepEqual(withFeatureRowsCollapsed({}, e1, true), { f1: true });
+  // f2 is open, but on another board.
+  assert.equal(anyFeatureRowExpanded({ f1: true }, e1), false);
+  const none = board(beans, false, false, null, NO_EPIC_KEY);
+  assert.deepEqual(withFeatureRowsCollapsed({}, none, true), { f2: true });
+});
+
+// Two epics with features and loose cards, plus beans outside every epic.
+const MIXED = [
+  bean("e1", { type: "epic", status: "in-progress" }),
+  bean("e2", { type: "epic" }),
+  bean("e3", { type: "epic", status: "completed" }),
+  bean("fa", { type: "feature", parentId: "e1", title: "A" }),
+  bean("ta", { parentId: "fa" }),
+  bean("fb", { type: "feature", parentId: "e2", status: "in-progress", title: "B" }),
+  bean("tb", { parentId: "fb", status: "completed" }),
+  bean("l1", { parentId: "e1" }),
+  bean("l2", { parentId: "e2", status: "in-progress" }),
+  bean("l3", { parentId: "e3", implicitStatus: "completed" }),
+  bean("fc", { type: "feature", title: "C" }),
+  bean("tc", { parentId: "fc" }),
+  bean("loose"),
+];
+
+function boardRows(b: Board) {
+  return b.rows.map((row) => ({ feature: row.feature?.id ?? null, cells: cellShape(row.cells) }));
+}
+
+test("the All board merges feature rows from every epic and shares one Other row", () => {
+  assert.deepEqual(boardRows(board(MIXED, false, false, null, null)), [
+    { feature: "fb", cells: { "in-progress": ["fb"], completed: ["tb"] } },
+    { feature: "fa", cells: { todo: ["fa", "ta"] } },
+    { feature: "fc", cells: { todo: ["fc", "tc"] } },
+    { feature: null, cells: { todo: ["l1", "loose"], "in-progress": ["l2"], completed: ["l3"] } },
+  ]);
+});
+
+test("an epic's board and the No epic board match their lanes", () => {
+  const lanes = layout(MIXED, false, false);
+  for (const lane of lanes) {
+    const key = lane.epic?.id ?? NO_EPIC_KEY;
+    assert.deepEqual(boardRows(board(MIXED, false, false, null, key)), boardRows(lane), key);
+  }
+  assert.deepEqual(boardRows(board(MIXED, false, false, null, "e2")), [
+    { feature: "fb", cells: { "in-progress": ["fb"], completed: ["tb"] } },
+    { feature: null, cells: { "in-progress": ["l2"] } },
+  ]);
+});
+
+test("a board with nothing placed has one empty row", () => {
+  const empty = board(MIXED, false, false, new Set(), "e1");
+  assert.equal(empty.rows.length, 1);
+  assert.equal(empty.rows[0].feature, null);
+  assert.equal(boardCount(empty), 0);
+});
+
+test("a matching epic shows its whole board, and its cards on the All board", () => {
+  const matches = new Set(["e2", "loose"]);
+  assert.deepEqual(boardRows(board(MIXED, false, false, matches, "e2")), [
+    { feature: "fb", cells: { "in-progress": ["fb"], completed: ["tb"] } },
+    { feature: null, cells: { "in-progress": ["l2"] } },
+  ]);
+  assert.deepEqual(boardRows(board(MIXED, false, false, matches, null)), [
+    { feature: "fb", cells: { "in-progress": ["fb"], completed: ["tb"] } },
+    { feature: null, cells: { todo: ["loose"], "in-progress": ["l2"] } },
+  ]);
+  assert.deepEqual(boardRows(board(MIXED, false, false, matches, "e1")), [
+    { feature: null, cells: {} },
+  ]);
+});
+
+function sidebarShape(beans: BoardBean[], lanes: Lane[], selection: string | null) {
+  const { total, noEpic, groups } = sidebar(beans, lanes, selection);
+  return {
+    total,
+    noEpic,
+    groups: groups.map((group) => ({
+      group: group.group,
+      collapsed: group.collapsedByDefault,
+      entries: group.entries.map((entry) => `${entry.epic.id}:${entry.count}`),
+    })),
+  };
+}
+
+test("the sidebar groups epic lanes by status, with counts, All and No epic totals", () => {
+  assert.deepEqual(sidebarShape(MIXED, layout(MIXED, false, false), null), {
+    total: 10,
+    noEpic: 3,
+    groups: [
+      { group: "in-progress", collapsed: false, entries: ["e1:3"] },
+      { group: "todo", collapsed: false, entries: ["e2:3"] },
+      { group: "completed", collapsed: true, entries: ["e3:1"] },
+    ],
+  });
+});
+
+test("the sidebar narrows with the search and toggles, counting matches", () => {
+  const matches = new Set(["ta", "loose"]);
+  assert.deepEqual(sidebarShape(MIXED, layout(MIXED, false, false, matches), null), {
+    total: 2,
+    noEpic: 1,
+    groups: [{ group: "in-progress", collapsed: false, entries: ["e1:1"] }],
+  });
+  const archived = MIXED.map((b) => (b.id === "l3" ? { ...b, archived: true } : b));
+  assert.deepEqual(
+    sidebarShape(archived, layout(archived, false, false), null).groups.map((group) => group.group),
+    ["in-progress", "todo"],
+  );
+  assert.equal(sidebarShape(MIXED, layout(MIXED, false, false, new Set(["ta"])), null).noEpic, 0);
+});
+
+test("the sidebar pins a selected epic with no visible cards into its group at count 0", () => {
+  const matches = new Set(["tb"]);
+  const lanes = layout(MIXED, false, false, matches);
+  assert.deepEqual(sidebarShape(MIXED, lanes, "e1").groups, [
+    { group: "in-progress", collapsed: false, entries: ["e1:0"] },
+    { group: "todo", collapsed: false, entries: ["e2:1"] },
+  ]);
+  assert.deepEqual(sidebarShape(MIXED, lanes, NO_EPIC_KEY).groups, [
+    { group: "todo", collapsed: false, entries: ["e2:1"] },
+  ]);
+  // A pinned epic sorts among its group's lanes.
+  const sameGroup = [...MIXED, bean("e0", { type: "epic", title: "0", priority: "high" })];
+  assert.deepEqual(
+    sidebarShape(sameGroup, layout(sameGroup, false, false, matches), "e0").groups[0].entries,
+    ["e0:0", "e2:1"],
+  );
+});
+
+test("the sidebar never pins a selection that is not an epic", () => {
+  assert.deepEqual(sidebarShape(MIXED, layout(MIXED, false, false, new Set(["tb"])), "fa").groups, [
+    { group: "todo", collapsed: false, entries: ["e2:1"] },
+  ]);
+});
+
+test("a collapsed group shows only the selected entry, if it holds it", () => {
+  const [, , completed] = sidebar(MIXED, layout(MIXED, false, false), null).groups;
+  const ids = (collapsed: boolean, selection: string | null) =>
+    visibleEntries(completed, collapsed, selection).map((entry) => entry.epic.id);
+  assert.deepEqual(ids(false, null), ["e3"]);
+  assert.deepEqual(ids(true, null), []);
+  assert.deepEqual(ids(true, "e3"), ["e3"]);
+  assert.deepEqual(ids(true, "e1"), []);
+});
+
+test("a saved selection resolves to All unless it names an epic or No epic", () => {
+  assert.equal(resolveSelection(MIXED, null), null);
+  assert.equal(resolveSelection(MIXED, "e3"), "e3");
+  assert.equal(resolveSelection(MIXED, NO_EPIC_KEY), NO_EPIC_KEY);
+  assert.equal(resolveSelection(MIXED, "gone"), null);
+  assert.equal(resolveSelection(MIXED, "fa"), null);
 });

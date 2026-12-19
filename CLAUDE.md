@@ -2,7 +2,7 @@
 
 Personal Nix-based system configuration for macOS and NixOS.
 
-Freshness: 2026-12-02
+Freshness: 2026-12-19
 
 ## Tech Stack
 
@@ -77,9 +77,9 @@ To try a repo-local plugin by hand before it reaches a host, run `ts/paseo-demo.
 
 ### Channel inputs
 
-`nixpkgs` (`nixos-26.05`) and `nixpkgs-darwin` (`nixpkgs-26.05-darwin`) are **the same `release-26.05` branch behind two different Hydra gates**, not two package sets — each is a pointer Hydra fast-forwards once its own jobset is green, Linux for one and Darwin for the other. They can therefore differ only in staleness, never in content, which is why they are always bumped together in one PR. The Darwin pointer exists for cache hit rate and to catch Darwin breakage the Linux gate would miss; `flake.nix` builds `pkgs` per-platform from the respective input, so neither platform ever sees the other's nixpkgs.
+`nixpkgs` (`nixos-26.11`) and `nixpkgs-darwin` (`nixpkgs-26.11`) are **the same `release-26.11` branch behind two different Hydra gates**, not two package sets — each is a pointer Hydra fast-forwards once its own jobset is green: the NixOS tests for one, and the nixpkgs `tested` aggregate (which includes Darwin builds) for the other. The input is still called `nixpkgs-darwin` because that is its role here; upstream dropped the `-darwin` channel suffix in 26.11. They can therefore differ only in staleness, never in content, which is why they are always bumped together in one PR. The Darwin pointer exists for cache hit rate and to catch Darwin breakage the Linux gate would miss; `flake.nix` builds `pkgs` per-platform from the respective input, so neither platform ever sees the other's nixpkgs.
 
-Moving to the next release is a separate, hand-written change: `nixpkgs`, `nixpkgs-darwin`, `darwin` (`nix-darwin-26.05`) and `home-manager` (`release-26.05`) must all move in lockstep, since nix-darwin and home-manager cut a release branch per nixpkgs release.
+Moving to the next release is a separate, hand-written change: `nixpkgs`, `nixpkgs-darwin`, `darwin` (`nix-darwin-26.11`) and `home-manager` (`release-26.11`) must all move in lockstep, since nix-darwin and home-manager cut a release branch per nixpkgs release.
 
 ### Nix garbage collection
 

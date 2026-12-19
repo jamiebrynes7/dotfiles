@@ -54,7 +54,7 @@ let
     };
     strictDeps = true;
     cargoExtraArgs = "--locked --workspace";
-    buildInputs = final.lib.optionals final.stdenv.isDarwin [ final.libiconv ];
+    buildInputs = final.lib.optionals final.stdenv.hostPlatform.isDarwin [ final.libiconv ];
   };
   cargoArtifacts = craneLib.buildDepsOnly commonArgs;
 

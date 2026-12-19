@@ -46,8 +46,8 @@ let
         "/run/current-system/sw/bin"
         "/nix/var/nix/profiles/default/bin"
       ]
-      ++ lib.optionals pkgs.stdenv.isLinux [ "/run/wrappers/bin" ]
-      ++ lib.optionals pkgs.stdenv.isDarwin [ "/opt/homebrew/bin" ]
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ "/run/wrappers/bin" ]
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ "/opt/homebrew/bin" ]
       # Not Darwin-only: Linux hosts install tools there too (on devboxes, the
       # xdg-open wrapper that forwards URLs to the laptop). After the Nix
       # profiles, matching a login shell, so it never shadows Nix-managed tools.
@@ -216,7 +216,7 @@ let
   # has to cope with XDG_RUNTIME_DIR being unset under the NixOS module. A failed
   # restart only warns: the switch itself has succeeded by then.
   restartDaemon =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       ''
         paseoAgent="gui/$(id -u)/org.nix-community.home.paseo"
         if /bin/launchctl print "$paseoAgent" >/dev/null 2>&1; then
@@ -660,7 +660,7 @@ in
       # twice, once here and once from sd-switch, because onFilesChange sorts first.
       home.file."${dataDirRelative}/config.json".onChange = restartDaemon;
 
-      launchd.agents.paseo = lib.mkIf pkgs.stdenv.isDarwin {
+      launchd.agents.paseo = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         enable = true;
         config = {
           ProgramArguments = startCommand;
@@ -672,7 +672,7 @@ in
         };
       };
 
-      systemd.user.services.paseo = lib.mkIf pkgs.stdenv.isLinux {
+      systemd.user.services.paseo = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
         Unit = {
           Description = "Paseo - self-hosted daemon for AI coding agents";
           After = [ "network.target" ];

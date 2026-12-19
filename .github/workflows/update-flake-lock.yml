@@ -57,7 +57,7 @@ jobs:
         uses: nixbuild/nix-quick-install-action@v36
 
       # nixpkgs and nixpkgs-darwin are two Hydra-gated pointers into the same
-      # release-26.05 history, so they differ only in staleness and are always
+      # release-26.11 history, so they differ only in staleness and are always
       # bumped together -- which is what the blank default does.
       - name: Update flake lock
         id: update

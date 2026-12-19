@@ -35,7 +35,7 @@ let
   # thing that differs between the wrapper (which bails) and activation (which warns).
   mkBwrapUsernsCheck =
     onFailure:
-    lib.optionalString (pkgs.stdenv.isLinux && !cfg.useLegacyLandlock) ''
+    lib.optionalString (pkgs.stdenv.hostPlatform.isLinux && !cfg.useLegacyLandlock) ''
       if [ -z "''${DOTFILES_CODEX_SKIP_SANDBOX_CHECK:-}" ] && ! ${bwrapUsernsProbe} 2>/dev/null; then
         echo "codex: bwrap cannot create a user namespace on this host, so every sandboxed operation will fail." >&2
         echo "codex: usually AppArmor's userns restriction (Ubuntu 23.10+) — run 'codex-apparmor-setup', which diagnoses and fixes that case." >&2
@@ -67,7 +67,7 @@ let
     "features.hooks" = lib.boolToString cfg.enableHooks;
     "approvals_reviewer" = ''"${cfg.approvalsReviewer}"'';
   }
-  // lib.optionalAttrs (pkgs.stdenv.isLinux && cfg.useLegacyLandlock) {
+  // lib.optionalAttrs (pkgs.stdenv.hostPlatform.isLinux && cfg.useLegacyLandlock) {
     "features.use_legacy_landlock" = "true";
   };
   configArgs = lib.concatStringsSep " " (
@@ -124,7 +124,7 @@ in
     # Codex off it — but it cannot work on hosts with
     # kernel.apparmor_restrict_unprivileged_userns = 1 until codex-apparmor-setup installs a
     # profile for it. The wrapper probes for exactly that and refuses to start.
-    home.packages = lib.optionals pkgs.stdenv.isLinux [
+    home.packages = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       pkgs.bubblewrap
       apparmorSetup
     ];

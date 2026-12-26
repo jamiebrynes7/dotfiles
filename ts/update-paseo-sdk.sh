@@ -20,6 +20,13 @@ npm() {
   "${NODEJS}/bin/npm" "$@"
 }
 
+# The SDK pins some peers to an exact version (zod), and a plugin's lockfile keeps
+# its old copy of those, so bumping the SDK alone fails with ERESOLVE. Each plugin
+# moves those peers along with the SDK; range peers (react) are left alone.
+EXACT_PEERS="$(npm view "${SDK}@${VERSION}" peerDependencies --json \
+  --registry=https://registry.npmjs.org/ \
+  | jq -c 'with_entries(select(.value | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")))')"
+
 STAGING="$(mktemp -d)"
 trap 'rm -rf "$STAGING"' EXIT
 
@@ -32,6 +39,11 @@ for dir in "${plugins[@]}"; do
   (
     cd "${STAGING}/${name}"
     npm pkg set "devDependencies.${SDK}=${VERSION}"
+    # Only peers the plugin lists itself; npm resolves an unlisted peer on its own.
+    jq -r --argjson peers "$EXACT_PEERS" \
+      '.devDependencies | keys[] as $k | $peers[$k] // empty | "devDependencies.\($k)=\(.)"' \
+      package.json \
+      | while read -r spec; do npm pkg set "$spec"; done
     # Explicit registry: a mirror in ~/.npmrc would otherwise land in `resolved`,
     # which CI's importNpmLock then has to fetch.
     npm install --package-lock-only --ignore-scripts --no-audit --no-fund \

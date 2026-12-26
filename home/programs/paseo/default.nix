@@ -196,7 +196,7 @@ let
     cfg.settings
   ];
 
-  repoProfilesLib = import ../lib/paseo-repo-profiles { inherit lib pkgs; };
+  repoProfilesLib = import ../../lib/paseo-repo-profiles { inherit lib pkgs; };
   repoProfiles = repoProfilesLib.render {
     inherit (cfg) repoProfiles;
     dataDir = "${config.xdg.dataHome}/paseo-repo-profiles";
@@ -508,7 +508,7 @@ in
       assertions = [
         {
           assertion = !cfg.enable || (builtinToolNames != [ ] && builtinProviderIds != [ ]);
-          message = "dotfiles.programs.paseo: could not read Paseo's built-in tool names or provider ids from its source; the parser in home/programs/paseo.nix needs updating for this Paseo version.";
+          message = "dotfiles.programs.paseo: could not read Paseo's built-in tool names or provider ids from its source; the parser in home/programs/paseo/default.nix needs updating for this Paseo version.";
         }
         {
           assertion = !cfg.enable || lib.all (name: lib.elem name builtinToolNames) cfg.builtinTools.allow;
@@ -607,6 +607,10 @@ in
           run mv "$paseoConfig" "$paseoBackup"
         fi
       '';
+    })
+
+    (lib.mkIf cfg.enable {
+      dotfiles.programs.claude-code.skillsDirs = [ ./skills ];
     })
 
     # Paseo starts Claude agents in its `default` permission mode, which prompts for

@@ -10,16 +10,16 @@
 # rather than a nightly auto-update PR.
 buildNpmPackage {
   pname = "paseo-plugin-paseo-chat-polish";
-  version = "0.9.1";
+  version = "0.21.5";
 
   src = fetchFromGitHub {
     owner = "lthieu96";
     repo = "paseo-chat-polish";
-    rev = "41395d5d4d4c5242314779489e917dfb6c31ccae";
-    hash = "sha256-UffdwESAMrYhZ3XDap3khxn/gFN3Eq4ipHHoU/Xphns=";
+    rev = "b1ab010b180ba59672a32cb5aa32b1affbd51f1a";
+    hash = "sha256-eNihkk50p4ZEJ53sMfSr6t+wpevHCXWb9xsKMQCgZQg=";
   };
 
-  npmDepsHash = "sha256-Y4+YIhBL+uA8c6tc8Z6fpNge+XQVj2MAJfzrdmNqJrE=";
+  npmDepsHash = "sha256-4lXUt3JOwjm4VQ8Udycu75rtTly8BjAqT2RSydT0SDc=";
 
   # The manifest's `build` step (`npm ci --omit=dev --ignore-scripts`) only runs for
   # git installs, never for a directory source, so it is reproduced here. sharp ships

@@ -7,6 +7,8 @@
   dotfiles.programs = {
     claude-code.enable = true;
     codex.enable = true;
+    # Its assertions cover the parse of Paseo's source for the built-in tool denylist.
+    paseo.enable = true;
     git.emailByRemote."git@github.com:jamiebrynes7/**" = "jamiebrynes7@gmail.com";
     beans = {
       enable = true;

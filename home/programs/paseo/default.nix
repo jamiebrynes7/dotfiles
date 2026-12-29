@@ -143,12 +143,11 @@ let
   readPaseoSource = file: builtins.readFile "${paseoSource}/${file}";
   captures = regex: text: lib.flatten (lib.filter lib.isList (builtins.split regex text));
 
-  builtinToolNames = lib.unique (
-    lib.concatMap (file: captures ''registerTool\([[:space:]]*"([a-z_]+)"'' (readPaseoSource file)) [
-      "packages/server/src/server/agent/tools/paseo-tools.ts"
-      "packages/server/src/server/browser-tools/tools.ts"
-    ]
-  );
+  # Paseo's registerTool only accepts names that are keys of this one record.
+  toolMetadataSource = readPaseoSource "packages/server/src/server/agent/tools/tool-metadata.ts";
+  builtinToolNames = captures "([A-Za-z0-9_]+): [{]" toolMetadataSource;
+  # One per tool, so a key the pattern above misses shows up as a count mismatch.
+  builtinToolGroups = captures ''group: "([a-zA-Z]+)"'' toolMetadataSource;
 
   # Providers Paseo ships, including the ones its bundled provider plugins register.
   # The policy is per provider, so a provider missing here would get every built-in;
@@ -507,8 +506,14 @@ in
     {
       assertions = [
         {
-          assertion = !cfg.enable || (builtinToolNames != [ ] && builtinProviderIds != [ ]);
-          message = "dotfiles.programs.paseo: could not read Paseo's built-in tool names or provider ids from its source; the parser in home/programs/paseo/default.nix needs updating for this Paseo version.";
+          assertion =
+            !cfg.enable
+            || (
+              builtinToolNames != [ ]
+              && lib.length builtinToolNames == lib.length builtinToolGroups
+              && builtinProviderIds != [ ]
+            );
+          message = "dotfiles.programs.paseo: could not read all of Paseo's built-in tool names or provider ids from its source; the parser in home/programs/paseo/default.nix needs updating for this Paseo version.";
         }
         {
           assertion = !cfg.enable || lib.all (name: lib.elem name builtinToolNames) cfg.builtinTools.allow;

@@ -30,11 +30,6 @@ let
   # computed against our own nixpkgs anyway, so update.sh owns it.
   daemon = callPackage "${src}/nix/package.nix" { inherit (release) npmDepsHash; };
 
-  # node-pty names its prebuilt-addon directory with node's own `process.platform`
-  # and `process.arch` spellings, which are not nixpkgs' spellings.
-  nodePlatform = if stdenv.hostPlatform.isDarwin then "darwin" else "linux";
-  nodeArch = if stdenv.hostPlatform.isAarch64 then "arm64" else "x64";
-
   # One substituteInPlace per entry in ./patches.nix, each followed by a marker count
   # so an anchor upstream duplicated (substituteInPlace replaces every match) or a
   # replacement that dropped its marker fails here rather than shipping.
@@ -77,52 +72,26 @@ daemon.overrideAttrs (old: {
   # See ./patches.nix for what each patch does and why.
   postPatch = (old.postPatch or "") + lib.concatMapStrings applyPatch sourcePatches;
 
-  # Ship node-pty's native addon, which upstream's build drops on the floor.
-  #
-  # Upstream computes the daemon's runtime closure with @vercel/nft, and because
-  # nft cannot trace node-pty's runtime-computed `require`, its trace script
-  # (scripts/trace-daemon.mjs) copies the addon via an explicit glob rooted at
-  # `node_modules/node-pty/prebuilds/<plat>-<arch>`. npm does not hoist node-pty
-  # to the workspace root, though -- it resolves under packages/server -- so that
-  # glob matches nothing and $out ships no pty.node at all.
-  #
-  # The failure is quiet and easy to misread: the addon is only required by the
-  # forked terminal worker, so the daemon starts, serves the UI and runs agents
-  # normally while the worker dies on require. Every terminal then fails with
-  # "Terminal worker is not running", which reads like a runtime/permissions
-  # problem rather than a missing file.
-  #
-  # Copy it from where npm actually put it. The prebuilt binary is the right
-  # artifact to ship despite upstream's `npm rebuild node-pty`: node-pty's
-  # install script is `node scripts/prebuild.js || node-gyp rebuild`, and
-  # prebuild.js exits 0 as soon as it sees the prebuilds directory the npm
-  # tarball already ships, so node-gyp never runs and build/Release is never
-  # created. Copy the whole platform directory rather than pty.node alone --
-  # darwin also needs the spawn-helper binary that sits beside it, which
-  # unixTerminal.js resolves relative to the addon it loaded.
-  #
-  # autoPatchelfHook, already wired up upstream with libuv in buildInputs, fixes
-  # the prebuilt binary's interpreter and rpath during fixupPhase. It never had
-  # anything to do here before, since the file it exists for never reached $out.
-  postInstall =
-    (old.postInstall or "")
-    + ''
-      ptyDir=packages/server/node_modules/node-pty
-      prebuild="$ptyDir/prebuilds/${nodePlatform}-${nodeArch}"
+  postInstall = (old.postInstall or "") + lib.concatMapStrings checkPatch sourcePatches;
 
-      # Fail loudly rather than shipping another daemon whose terminals are broken:
-      # this path is upstream's to change, and the symptom is far from the cause.
-      if [ ! -f "$prebuild/pty.node" ]; then
-        echo "paseo: no node-pty addon at $prebuild/pty.node" >&2
-        echo "paseo: node-pty's layout changed upstream; terminals would silently break." >&2
-        exit 1
-      fi
+  # Prove that $out ships a node-pty that works. Only the forked terminal worker
+  # requires the addon, so without it (or without the spawn-helper that darwin execs
+  # from the same directory) the daemon starts and runs agents normally while every
+  # terminal fails with "Terminal worker is not running".
+  #
+  # Upstream's scripts/trace-daemon.mjs picks the files to ship. Resolve node-pty from
+  # the module that uses it, as node does at runtime, because npm moves the package
+  # between node_modules directories from one lockfile to the next. This is an install
+  # check rather than part of postInstall so that it loads the addon as fixupPhase
+  # (autoPatchelf, strip) left it.
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
 
-      mkdir -p "$out/lib/paseo/$ptyDir/prebuilds"
-      cp -a "$prebuild" "$out/lib/paseo/$prebuild"
+    node ${./check-node-pty.cjs} "$out/lib/paseo"
 
-    ''
-    + lib.concatMapStrings checkPatch sourcePatches;
+    runHook postInstallCheck
+  '';
 
   passthru = (old.passthru or { }) // {
     # The signed upstream release bundle, not a local electron-builder run, and

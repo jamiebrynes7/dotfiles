@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { STATUS_ROW_KIND, STATUS_ROW_VERSION, type StatusLink, type StatusRow } from "../shared/status.ts";
+import { STATUS_ROW_KIND, STATUS_ROW_VERSION, type Status, type StatusRow } from "../shared/status.ts";
 import type { StatusStore } from "./status-store.ts";
 
 /** The slice of the Paseo API this module uses; the real one satisfies it. */
@@ -12,14 +12,6 @@ export interface TimelineAppender {
       };
     };
   };
-}
-
-export interface Status {
-  summary: string;
-  waitingOn?: string;
-  links?: StatusLink[];
-  archivable?: boolean;
-  setAt: number;
 }
 
 // The session-open hook runs before the daemon registers the agent, so a restore has

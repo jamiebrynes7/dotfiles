@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The agent-status plugin's demo seed, run by ts/paseo-demo.sh (which exports
 # PASEO_HOME): real Claude agents, each told to make one set_status call, covering
-# every link kind, an archivable agent with a link (the button goes below it), and
-# the card with no links, a wrapped summary, and no waiting_on.
+# every link kind, needs_user, waiting_on, an archivable agent with a link (the button
+# goes below it), a wrapped summary, and a card with nothing but a summary.
 # Each run spends one short model turn per agent. Not shipped: ts/default.nix leaves
 # `demo/` out of the plugin's source.
 set -euo pipefail
@@ -25,9 +25,9 @@ seed "Working, no links" \
   '{"summary": "Refactoring the session store"}'
 seed "PR waiting on CI" \
   '{"summary": "Auth test fix pushed", "waiting_on": "CI on #1", "links": [{"kind": "pr", "url": "https://github.com/getpaseo/paseo/pull/1"}]}'
-seed "PR and review, waiting on you" \
-  '{"summary": "Spec drafted and PR opened for the new sync protocol", "waiting_on": "you: review the spec", "links": [{"kind": "pr", "url": "https://github.com/getpaseo/paseo/pull/2"}, {"kind": "review", "url": "http://localhost:19432/#demo"}]}'
+seed "PR and review, needs you" \
+  '{"summary": "Spec drafted and PR opened for the new sync protocol", "needs_user": "review the spec", "links": [{"kind": "pr", "url": "https://github.com/getpaseo/paseo/pull/2"}, {"kind": "review", "url": "http://localhost:19432/#demo"}]}'
 seed "Finished, archivable" \
   '{"summary": "Follow-up filed for 12-10; nothing left here", "archivable": true, "links": [{"kind": "other", "url": "https://example.com/flags/demo/targeting"}]}'
 seed "All three kinds, long summary" \
-  '{"summary": "Migrated every legacy config loader caller and brought the docs up to date", "waiting_on": "you: merge when happy", "links": [{"kind": "pr", "url": "https://gitlab.com/group/project/-/merge_requests/7"}, {"kind": "review", "url": "http://localhost:19433/"}, {"kind": "other", "url": "https://example.com/docs/config/?ref=demo"}]}'
+  '{"summary": "Migrated every legacy config loader caller and brought the docs up to date", "needs_user": "merge when happy, or say which loaders to keep for now", "links": [{"kind": "pr", "url": "https://gitlab.com/group/project/-/merge_requests/7"}, {"kind": "review", "url": "http://localhost:19433/"}, {"kind": "other", "url": "https://example.com/docs/config/?ref=demo"}]}'

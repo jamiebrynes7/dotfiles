@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { statusInputSchema } from "../shared/status.ts";
 
 // Runs the real hook script the way writeShellApplication does, with jq from PATH.
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "stop-hook.sh");
@@ -61,6 +62,17 @@ function assertAllowed(result: ReturnType<typeof runHook>) {
 
 test("a status set after the latest prompt allows the stop", async () => {
   assertAllowed(await decide(jsonl(prompt("fix it"), toolUse("Bash"), toolResult(), toolUse(SET_STATUS), toolResult(), reply("done"))));
+});
+
+test("the reminder sends what the user has to do to needs_user", async () => {
+  const { reason } = JSON.parse((await decide(jsonl(prompt("go"), reply("done")))).stdout);
+  assert.match(reason, /needs_user, if the user has to do or decide something/);
+  assert.match(reason, /waiting_on, if you are blocked on anything else/);
+});
+
+test("the reminder names every field of set_status", async () => {
+  const { reason } = JSON.parse((await decide(jsonl(prompt("go"), reply("done")))).stdout);
+  for (const field of Object.keys(statusInputSchema.shape)) assert.match(reason, new RegExp(`\\b${field}\\b`));
 });
 
 test("a status set only before the latest prompt blocks", async () => {

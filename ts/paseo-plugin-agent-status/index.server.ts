@@ -4,14 +4,17 @@ import { openStatusStore } from "./server/status-store.ts";
 import { statusFromInput, statusInputSchema } from "./shared/status.ts";
 import { SET_STATUS_TOOL, STATUS_ENV } from "./shared/tool-contract.ts";
 
-const DESCRIPTION = `Set the status shown at the bottom of your chat, so the user can tell at a glance what you are doing and what you are waiting on when they come back to you among many parallel agents. It appears when your turn ends.
+const DESCRIPTION = `Set the status shown at the bottom of your chat, so the user can tell at a glance what you are doing, and whether you need them, when they come back to you among many parallel agents. It appears when your turn ends.
 
 Call it when you start a task, whenever your phase changes, and always before you end a turn, even if the status is unchanged.
 
-- summary: the task and where it stands, e.g. "Fixing the flaky auth test" or "Auth test fixed, all tests pass". Don't repeat what you are blocked on here; that goes in waiting_on. At most 80 characters.
-- waiting_on: set whenever you are blocked, e.g. "CI on #1234". Use "you" (optionally with what you need, e.g. "you: pick raise or clamp") when you need the user's input or decision. Omit it while you are working, and when you have finished. At most 60 characters.
+- summary: the task and where it stands, e.g. "Fixing the flaky auth test" or "Auth test fixed, all tests pass". Don't repeat what you are blocked on here; that goes in needs_user or waiting_on. At most 80 characters.
+- needs_user: set whenever the user has to do or decide something, even if your own work is finished, and say what, e.g. "pick raise or clamp" or "merge the PR". Omit it otherwise. At most 60 characters.
+- waiting_on: set whenever you are blocked on anything other than the user, e.g. "CI on #1234". Never use it for something the user has to do or decide; that goes in needs_user. Omit it while you are working, and when you have finished. At most 60 characters.
 - links: up to 3 links worth opening, each with a kind: "pr" for the task's pull request, "review" for a review page awaiting the user (e.g. a Plannotator spec or docs review), "other" for anything else. Pass every link that still applies on every call, since each call replaces the whole status. Omit it when there are none.
-- archivable: set it to true when you have finished and nothing is left for you to do or ask: the work is done and recorded, or you filed a reminder to pick it up later. The user gets a one-click Archive button. It can't go with waiting_on. Omit it otherwise; a later call without it removes the button.`;
+- archivable: set it to true when you have finished and nothing is left for you or the user to do: the work is done and recorded, or you filed a reminder to pick it up later. The user gets a one-click Archive button. Omit it otherwise; a later call without it removes the button.
+
+Set at most one of needs_user, waiting_on and archivable: true; a call with more than one is refused. If you need the user, set needs_user, even if you are also blocked on something else or have finished.`;
 
 const PAGE_LIMIT = 200;
 

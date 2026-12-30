@@ -2,13 +2,12 @@ import { useAgent, usePaseo, type PluginTimelineItemProps } from "@getpaseo/plug
 import { copyText, ExternalLink, Icon, useToast } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { StatusLink, StatusRow } from "../shared/status.ts";
+import type { Status, StatusLink, StatusRow } from "../shared/status.ts";
 import { formatAge } from "../shared/age.ts";
 import { linkLabel } from "../shared/link-label.ts";
 
 const TICK_MS = 30_000;
 
-type Status = Exclude<StatusRow, { superseded: true }>;
 type Colors = PluginTimelineItemProps["theme"]["colors"];
 
 function useNow(): number {
@@ -131,6 +130,16 @@ function StatusCard({ agentId, status, colors }: { agentId: string; status: Stat
         </Text>
         <Text style={[styles.age, { color: colors.foregroundMuted }]}>{formatAge(now - status.setAt)}</Text>
       </View>
+      {status.needsUser ? (
+        <View style={[styles.needsUser, { backgroundColor: colors.statusWarning }]}>
+          <View style={styles.iconSlot}>
+            <Icon name="Hand" size={14} color={colors.surface1} />
+          </View>
+          <Text style={[styles.needsUserText, { color: colors.surface1 }]} numberOfLines={3}>
+            Needs you: {status.needsUser}
+          </Text>
+        </View>
+      ) : null}
       {status.waitingOn ? (
         <View style={styles.row}>
           <View style={styles.iconSlot}>
@@ -169,6 +178,21 @@ const styles = StyleSheet.create({
   iconSlot: { width: 14, alignItems: "center" },
   summary: { fontSize: 13, fontWeight: "600", lineHeight: 18, flex: 1 },
   age: { fontSize: 11, lineHeight: 18 },
+  // A filled band, the strongest thing on the card, since it is the user's move. The theme
+  // has no foreground for statusWarning, so the text takes the card's own background, which
+  // statusWarning has to contrast with anyway for the waiting line. The negative margin
+  // cancels the padding, so the icon and text keep the indent of the other lines.
+  needsUser: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    borderRadius: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 7,
+    marginHorizontal: -7,
+    marginVertical: 4,
+  },
+  needsUserText: { fontSize: 14, fontWeight: "700", lineHeight: 18, flex: 1 },
   waiting: { fontSize: 12, fontWeight: "500", lineHeight: 16, flex: 1 },
   link: { fontSize: 12, lineHeight: 16, textDecorationLine: "underline" },
   // Indented past the 14px icon slot and its gap, so the button lines up with the text

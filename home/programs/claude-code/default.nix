@@ -62,7 +62,6 @@ in
 {
   imports = [
     ./hooks
-    ./cship
   ];
 
   options.dotfiles.programs.claude-code = {

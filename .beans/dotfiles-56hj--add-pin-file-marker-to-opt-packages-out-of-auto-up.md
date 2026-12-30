@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-04-27T10:46:23Z
-updated_at: 2026-04-27T10:46:23Z
+updated_at: 2026-12-30T15:39:55Z
 parent: dotfiles-fo1w
 ---
 
@@ -30,8 +30,8 @@ Parent: dotfiles-fo1w.
 ## Todo
 
 - [ ] Pick the marker filename and document the choice in the bean before implementing.
-- [ ] Add the pin-check at the top of `packages/cship/update.sh`.
 - [ ] Add the pin-check at the top of `packages/plannotator/update.sh`.
+- [ ] Add the pin-check at the top of `packages/sprite/update.sh`.
 - [ ] Add the pin-check at the top of `packages/beans/update.sh`.
 - [ ] Document the convention so future packages follow the same pattern.
 - [ ] Test: drop the marker file, run `update.sh`, confirm it exits 0 with no network activity. Remove the marker, confirm normal operation resumes.

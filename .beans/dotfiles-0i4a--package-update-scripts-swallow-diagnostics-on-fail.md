@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: low
 created_at: 2026-08-02T14:01:38Z
-updated_at: 2026-08-02T14:01:38Z
+updated_at: 2026-12-30T15:37:34Z
 parent: dotfiles-fo1w
 ---
 
@@ -21,7 +21,7 @@ fi
 
 The pipeline failing aborts the script before the check runs, and `2>/dev/null` has already discarded the real message from curl/nix. In the nightly `auto-update` workflow this surfaces as a bare non-zero exit with no diagnostics.
 
-Affects `beans`, `claude-code`, `codex`, `cship`, `plannotator`, `sprite` — fix consistently across all six.
+Affects `beans`, `claude-code`, `codex`, `plannotator`, `sprite` — fix consistently across all five.
 
 ## Todo
 

@@ -43,7 +43,7 @@ function fakeTimeline(options: { unknownFor?: number } = {}) {
 }
 
 const first = { summary: "Fixing the auth test", setAt: 1 };
-const second = { summary: "Auth test fixed", waitingOn: "you", setAt: 2 };
+const second = { summary: "Auth test fixed", needsUser: "review the fix", setAt: 2 };
 
 test("each turn end leaves only the newest status visible, as the last row", async () => {
   const rows = createStatusRows(memoryStore());

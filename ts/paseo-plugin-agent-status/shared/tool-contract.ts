@@ -1,5 +1,6 @@
 // The Claude Code Stop hook (server/stop-hook.sh) repeats STATUS_ENV and the tool-name
-// pattern below; change them together.
+// pattern below, and its reminder repeats the fields of statusInputSchema (status.ts) and
+// which of them exclude each other; change them together.
 
 export const SET_STATUS_TOOL = "set_status";
 

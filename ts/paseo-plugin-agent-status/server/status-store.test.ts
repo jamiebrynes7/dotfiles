@@ -85,3 +85,16 @@ test("an archivable status survives reopening, and one saved before the flag exi
   const legacy = await stateFile(JSON.stringify({ version: 1, agents: { "agent-2": { status, rowId: "status-b" } } }));
   assert.equal((await openStatusStore(legacy)).get("agent-2")?.status.archivable, undefined);
 });
+
+test("needsUser survives reopening, and a status saved before the field existed loads unchanged", async () => {
+  const file = await stateFile();
+  const first = await openStatusStore(file);
+  const asking = { summary: "Spec drafted", needsUser: "review the spec", setAt: 1 };
+  first.set("agent-1", { status: asking });
+  await first.flush();
+  assert.deepEqual((await openStatusStore(file)).get("agent-1")?.status, asking);
+
+  const old = { summary: "Spec drafted", waitingOn: "you: review the spec", setAt: 1 };
+  const legacy = await stateFile(JSON.stringify({ version: 1, agents: { "agent-2": { status: old, rowId: "status-b" } } }));
+  assert.deepEqual((await openStatusStore(legacy)).get("agent-2"), { status: old, rowId: "status-b" });
+});

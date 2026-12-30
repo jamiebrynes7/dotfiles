@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatAge } from "./age.ts";
 import { linkLabel } from "./link-label.ts";
-import { statusFromInput, statusInputSchema } from "./status.ts";
+import { statusFromInput, statusInputSchema, statusRowSchema } from "./status.ts";
 import { isSetStatusToolName } from "./tool-contract.ts";
 
 const MINUTE = 60_000;
@@ -19,6 +19,9 @@ test("statusInputSchema enforces the length limits", () => {
   assert.ok(statusInputSchema.safeParse({ summary: "a".repeat(80), waiting_on: "b".repeat(60) }).success);
   assert.ok(!statusInputSchema.safeParse({ summary: "a".repeat(81) }).success);
   assert.ok(!statusInputSchema.safeParse({ summary: "ok", waiting_on: "b".repeat(61) }).success);
+  assert.ok(statusInputSchema.safeParse({ summary: "ok", needs_user: "b".repeat(60) }).success);
+  assert.ok(!statusInputSchema.safeParse({ summary: "ok", needs_user: "b".repeat(61) }).success);
+  assert.ok(!statusInputSchema.safeParse({ summary: "ok", needs_user: "   " }).success);
   assert.ok(!statusInputSchema.safeParse({ summary: "   " }).success);
 });
 
@@ -56,12 +59,36 @@ test("isSetStatusToolName matches the tool under Paseo's MCP server only", () =>
   assert.ok(!isSetStatusToolName("mcp__paseo__set_status_extra"));
 });
 
-test("statusInputSchema takes archivable, but never with waiting_on", () => {
-  assert.equal(statusInputSchema.safeParse({ summary: "Done", archivable: true }).data?.archivable, true);
-  const both = statusInputSchema.safeParse({ summary: "Done", archivable: true, waiting_on: "you" });
-  assert.ok(!both.success);
-  assert.match(both.error.issues[0]?.message ?? "", /archivable can't be set together with waiting_on/);
-  assert.ok(statusInputSchema.safeParse({ summary: "Asking", archivable: false, waiting_on: "you" }).success);
+test("statusInputSchema refuses more than one of needs_user, waiting_on and archivable, naming them", () => {
+  const conflict = (fields: object) => {
+    const result = statusInputSchema.safeParse({ summary: "ok", ...fields });
+    return result.success ? null : result.error.issues.map((issue) => issue.message.split(" can't be set together")[0]);
+  };
+  const needs_user = "pick a schema";
+  const waiting_on = "CI on #1";
+  assert.deepEqual(conflict({ needs_user, waiting_on }), ["needs_user and waiting_on"]);
+  assert.deepEqual(conflict({ needs_user, archivable: true }), ["needs_user and archivable"]);
+  assert.deepEqual(conflict({ waiting_on, archivable: true }), ["waiting_on and archivable"]);
+  assert.deepEqual(conflict({ needs_user, waiting_on, archivable: true }), ["needs_user and waiting_on and archivable"]);
+  for (const alone of [{ needs_user }, { waiting_on }, { archivable: true }]) {
+    assert.equal(conflict(alone), null);
+    assert.equal(conflict({ archivable: false, ...alone }), null);
+  }
+});
+
+test("waiting_on is free text, so one that names the user is still accepted", () => {
+  const input = statusInputSchema.parse({ summary: "ok", waiting_on: "you: pick a schema" });
+  assert.deepEqual(statusFromInput(input, 5), { summary: "ok", waitingOn: "you: pick a schema", setAt: 5 });
+});
+
+test("needs_user is trimmed and stored as needsUser", () => {
+  const input = statusInputSchema.parse({ summary: "ok", needs_user: "  pick a schema " });
+  assert.deepEqual(statusFromInput(input, 5), { summary: "ok", needsUser: "pick a schema", setAt: 5 });
+});
+
+test("a row saved before needsUser existed parses unchanged", () => {
+  const row = { summary: "ok", waitingOn: "you: pick a schema", setAt: 5 };
+  assert.deepEqual(statusRowSchema.parse(row), row);
 });
 
 test("statusFromInput keeps archivable only when true, so a later call without it clears it", () => {

@@ -10,7 +10,7 @@ const ERROR_TAIL_CHARS = 2_000;
 const URL_PATTERN = /https:\/\/[^\s\x1b]+(?=[\s\x1b])/;
 
 export interface Recoveries {
-  start(agentId: string, login: boolean, paseo: Paseo): Recovery;
+  start(agentId: string, login: boolean): Recovery;
   status(agentId: string): Recovery;
   /** Kills every running child; later results are dropped. */
   stop(): void;
@@ -47,7 +47,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function createRecoveries(): Recoveries {
+export function createRecoveries(paseo: Paseo): Recoveries {
   const states = new Map<string, RecoveryState>();
   const lastDone = new Map<string, string>();
   const children = new Set<ChildProcess>();
@@ -138,18 +138,18 @@ export function createRecoveries(): Recoveries {
     return job;
   }
 
-  function reload(agentId: string, paseo: Paseo) {
+  function reload(agentId: string) {
     set(agentId, { phase: "reloading" });
     run("paseo", ["agent", "reload", agentId], {
       timeoutMs: RELOAD_TIMEOUT_MS,
       timeoutMessage: "reload timed out",
     }).then(
-      () => resend(agentId, paseo),
+      () => resend(agentId),
       (error: unknown) => fail(agentId, "reload", error),
     );
   }
 
-  function resend(agentId: string, paseo: Paseo) {
+  function resend(agentId: string) {
     if (stopped) return;
     set(agentId, { phase: "resending" });
     // Taken before sending: a resent message that fails auth again can be answered
@@ -173,16 +173,16 @@ export function createRecoveries(): Recoveries {
 
   return {
     status,
-    start(agentId, withLogin, paseo) {
+    start(agentId, withLogin) {
       if (stopped || isRunning(current(agentId))) return status(agentId);
       if (!withLogin) {
-        reload(agentId, paseo);
+        reload(agentId);
         return status(agentId);
       }
       const job = sharedLogin();
       set(agentId, { phase: "logging-in", ...(job.url ? { url: job.url } : {}) });
       job.done.then(
-        () => reload(agentId, paseo),
+        () => reload(agentId),
         (error: unknown) => fail(agentId, "login", error, job.url),
       );
       return status(agentId);

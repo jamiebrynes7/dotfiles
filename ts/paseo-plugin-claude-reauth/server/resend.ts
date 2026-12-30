@@ -1,7 +1,7 @@
-import type { PluginHandlerContext } from "@getpaseo/plugin/server";
+import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { matchAuthFailure } from "../shared/detect";
 
-export type Paseo = PluginHandlerContext["paseo"];
+export type Paseo = PluginServerContext["paseo"];
 
 /**
  * Resends the message the auth error answered, only when the timeline still ends

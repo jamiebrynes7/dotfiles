@@ -10,7 +10,7 @@ Modern Claude models are more often over-constrained than under-constrained. Gua
 
 ## What earns a place
 
-Three tests. A directive should pass at least one.
+Three tests. A directive should pass at least one. For a project's CLAUDE.md or AGENTS.md files, load `writing-claude-md-files` instead of using these tests: it decides what goes in, where the rest goes and how long a file gets.
 
 **1. Taste, not consensus.** Nothing else tells the model which side of a contested choice you are on. "Declare close to usage", "rule of three before abstracting", "lowercase `failed to X` error fragments" earn their tokens precisely because reasonable codebases disagree about them.
 
@@ -91,7 +91,7 @@ Gerund form: `writing-plans`, `debugging-errors`. Name by the action or the insi
 
 ## Budget
 
-- Frequently-loaded directives: under 200 words
+- Text that loads in every session, other than a project's CLAUDE.md or AGENTS.md: under 200 words
 - A skill's main file: under ~150 lines — this is the surface that always loads
 - Any single reference file: under ~500 lines
 - Reference `--help` instead of documenting flags

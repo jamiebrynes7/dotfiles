@@ -1,18 +1,18 @@
 ---
 name: maintaining-project-context
-description: Use when completing development phases or branches to identify and update CLAUDE.md or AGENTS.md files that may have become stale - analyzes what changed, determines affected contracts and documentation, and coordinates updates
+description: Use when completing a development phase or branch, or after a change that may have made a CLAUDE.md or AGENTS.md file untrue - finds the lines that the change affects, corrects or removes them, and holds additions to a high bar
 user-invocable: false
 ---
 
 # Maintaining Project Context
 
-**REQUIRED SUB-SKILL:** Use writing-claude-md-files for all context file creation and updates — it owns the section structure, the freshness date, and the length budget.
+**REQUIRED SUB-SKILL:** Use writing-claude-md-files for all context file creation and updates — it owns the test for every line, where a line goes, and the length of a file.
 
 ## Core Principle
 
-Context files document contracts and architectural intent. **Update them when contracts change, not when implementation changes.** A changed export, interface, invariant, dependency, or architectural decision needs documenting; a bug fix, a refactor with the same behaviour, or a new test does not. Stale documentation is worse than none.
+**Correct and remove what the change made untrue.** That is the main job, because a wrong line misleads every later agent. Adding is the exception. Most changes add nothing, and many need no edit at all.
 
-**Trigger:** end of a development phase or branch, or any work that changed contracts, APIs, or domain structure.
+**Trigger:** end of a development phase or branch, or any finished change, however small: a fix inside one file can make a line untrue as well.
 
 ## Format Detection (do this first)
 
@@ -26,21 +26,21 @@ An `AGENTS.md` at the root means the repo is AGENTS.md-canonical: read the exist
 Read @./AGENTS.md and treat its contents as if they were in CLAUDE.md
 ```
 
-Otherwise the repo is CLAUDE.md-canonical — edit `CLAUDE.md` files directly. Either way the content uses our structure (Purpose, Contracts, Dependencies, Invariants, …); the filename is only about cross-platform agent compatibility.
+Otherwise the repo is CLAUDE.md-canonical — edit `CLAUDE.md` files directly. The filename is only about cross-platform agent compatibility; the same rules hold for both.
 
 ## The Process
 
-Diff against the base — the branch point or the start of the phase:
+Diff the working tree against the base — the branch point or the start of the phase — so that uncommitted work counts too:
 
 ```bash
-git diff --name-only <base-sha> HEAD
-git diff <base-sha> HEAD --stat
+git status --short
+git diff <base-sha> --stat
+git diff <base-sha>
 ```
 
-Sort the changes into structural (new or moved directories), contract (changed exports, interfaces, public APIs), behavioural (changed invariants or guarantees), and internal. Only the first three warrant an update.
+1. **Find the lines it affects.** Read the root context file and those in the folders above each changed file. Then search all context files for what the diff renamed, removed or changed: names, paths, commands, numbers, behaviour.
+2. **Check each one against the code**, not only the diff. Correct a line if the corrected version still passes the test in writing-claude-md-files, and remove it otherwise. Don't leave half a list: in a directory tree or a table, correct the entry, or remove the whole block.
+3. **Add a line only if it passes that test.** A changed contract, a new export or a new folder is by itself no reason: an agent sees those in the code.
+4. **Leave the rest of the file alone.** If it is over its length, say so, and suggest trimming it as a change of its own.
 
-Then, for each one that does:
-
-1. **Place it at the lowest level where it applies.** Domain-specific contracts belong in that domain's context file, not the root; project-wide patterns belong at the root; a cross-domain dependency touches both.
-2. **Read the existing file before editing it**, and verify against the code rather than the diff — do the documented contracts, dependencies, and invariants still hold?
-3. **Remove what went stale**, don't only append.
+Finish by saying which lines you corrected, removed or added, or that nothing needed to change.

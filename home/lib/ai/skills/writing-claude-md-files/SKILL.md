@@ -1,108 +1,64 @@
 ---
 name: writing-claude-md-files
-description: Use when creating or updating CLAUDE.md files for projects or subdirectories - covers top-level vs domain-level organization, capturing architectural intent and contracts, and mandatory freshness dates
+description: Use when creating, editing, reviewing or shortening a CLAUDE.md or AGENTS.md file, at the root of a project or in a folder - the test every line has to pass, how long the file may get, what goes in the root and what in a folder, and where everything else belongs
 cc:user-invocable: false
 ---
 
 # Writing CLAUDE.md Files
 
-**REQUIRED**: Load the writing-claude-directives skill for foundational guidance on token efficiency, compliance techniques, and directive structure.
+**REQUIRED**: Load the writing-claude-directives skill for how to word a directive. What goes into a CLAUDE.md file, and how long it gets, is decided here. All of it holds for an `AGENTS.md` too.
 
-## Core Principle
+## The test for every line
 
-CLAUDE.md files bridge Claude's statelessness. They preserve context so humans don't re-explain architectural intent every session.
+Agents load the file whatever they are working on, so each line takes attention from every task, including the many it has nothing to do with. Ask of each line, new or old:
 
-The whole hierarchy turns on one distinction:
+1. Could an agent find this by reading the code?
+2. Would it actually go and look?
 
-- **Top-level** — HOW to work in this codebase: commands, conventions, structure. "How to work here."
-- **Subdirectory** — WHY this piece exists and what it PROMISES: contracts, decisions, invariants. "Why this exists and what it promises."
+If both are yes, the line stays out. If you can't tell, don't add a new line: it can still be added once an agent gets it wrong. An old line may be there because something went wrong, so look at `git blame` before you remove it.
 
-Claude reads these from the current directory up to the root, so a subdirectory file inherits its parents and should never repeat them. Depth is typically one level (domain), occasionally two (a subdomain like `auth/oauth2`), rarely more.
+What often passes:
 
-## Top-Level CLAUDE.md
+- **Exact commands** that can't be guessed, such as how to run a single test.
+- **Hard rules**, such as a file nobody may edit by hand.
+- **Places where the code is misleading**: an old pattern that is everywhere but must not be copied, or a folder that looks unused and isn't.
+- **What had to be corrected more than once.**
 
-| Section           | Purpose                               |
-| ----------------- | ------------------------------------- |
-| Tech Stack        | Framework, language, key dependencies |
-| Commands          | Build, test, run commands             |
-| Project Structure | Directory overview with purposes      |
-| Conventions       | Naming, patterns used project-wide    |
-| Boundaries        | What Claude can/cannot edit           |
+These are examples, not sections to fill. Use the headings that the content needs, or none. Directory trees, lists of dependencies or exports, and summaries of what the code does nearly always fail, and they are the first to become untrue.
 
-Leave out code style rules (that's what linters are for), exhaustive command lists (reference `package.json` or the justfile), anything that belongs in a domain file, and secrets.
+## Where the rest goes
 
-## Subdirectory CLAUDE.md (Domain-Level)
+- What explains one piece of code is a comment there.
+- A procedure that gets repeated is a skill.
+- For anything else, follow the project's own way of documenting, if it has one. If it has none, leave it out.
 
-The code already shows WHAT. These files explain intent.
+## Root and folder
 
-| Section       | Purpose                                   |
-| ------------- | ----------------------------------------- |
-| Purpose       | WHY this domain exists (not what it does) |
-| Contracts     | What this domain PROMISES to others       |
-| Dependencies  | What it uses, what uses it, boundaries    |
-| Key Decisions | ADR-lite: decisions and rationale         |
-| Invariants    | Things that must ALWAYS be true           |
-| Key Files     | Entry points worth knowing about          |
-| Gotchas       | Non-obvious traps                         |
+There are two levels:
 
-A domain file earns its place when the domain has non-obvious contracts with other parts, when architectural decisions constrain how the code should evolve, when invariants exist that the code doesn't make obvious, or when new sessions keep needing the same context re-explained. Skip it for trivial utility folders, for implementation details that churn, and for anything better said in a code comment.
+- **Root**: what every session needs, whatever it works on.
+- **Folder**: only the traps of that area. Claude Code loads it once an agent opens a file there, on top of the root file, so it never repeats the root. Most folders need no file; create one for the first trap that passes the test.
 
-### Example
+## Length
+
+About **1,000 words** for the root file and **400** for one in a folder. Check with `wc -w`, because long lines hide the size from a line count. These are ceilings, not targets.
+
+A file over its length gets shorter by removing lines that fail the test. Splitting it with `@` imports saves nothing, because imported files load along with it. To point at a file, write its plain path.
+
+## No "last verified" date
+
+Don't add one, and don't update one that is there. It changes with any edit, whether or not anybody checked the rest, and git already knows when the file changed.
+
+## Example
+
+A folder file, complete:
 
 ```markdown
-# Auth Domain
+# Billing
 
-Last verified: 2025-12-17
-
-## Purpose
-
-Verifies user identity exactly once at the system edge; downstream
-services trust the token without re-validating.
-
-## Contracts
-
-- **Exposes**: `validateToken(token) → User | null`, `createSession(credentials) → Token`
-- **Guarantees**: Tokens expire after 24h. User objects always include roles.
-- **Expects**: Valid JWT format. Database connection available.
-
-## Dependencies
-
-- **Uses**: Database (users table), Redis (session cache)
-- **Used by**: All API routes, billing (user identity only)
-- **Boundary**: Do NOT import from billing or notifications
-
-## Key Decisions
-
-- JWT over session cookies: stateless auth for horizontal scaling
-
-## Invariants
-
-- Deleted users are soft-deleted (`is_deleted`), never hard deleted
-
-## Gotchas
-
-- Token validation returns null on invalid — it doesn't throw
+- Amounts are integer cents, but `legacy_total` is in euros. Convert it with `fromLegacy()`.
+- `invoices/v1/` looks unused. Two customers still call it, so don't delete it.
+- Run one test against the fake gateway: `GATEWAY=fake pnpm vitest run <file>`. Without the variable it charges the sandbox account.
 ```
 
-Note what the Purpose section does *not* say: "handles authentication." That is recoverable from the directory name. "Verified exactly once at the edge, downstream trusts the token" is not.
-
-## Freshness Dates: MANDATORY
-
-Every CLAUDE.md MUST carry a `Last verified:` date, because a stale one is worse than none — the date is what tells a reader when the contracts were last confirmed.
-
-**Get the real date from Bash. Do NOT write one from memory:**
-
-```bash
-date +%Y-%m-%d
-```
-
-## Referencing Files
-
-Name key files plainly (`service.ts - main implementation`). **Do NOT use `@` syntax** (`@./service.ts`) — it force-loads the file into context on every read of the CLAUDE.md, burning tokens whether or not anyone needed it.
-
-## Updating
-
-1. Update the freshness date from `date +%Y-%m-%d`
-2. Verify the contracts still hold — read the code, don't trust the diff
-3. Remove stale content; short and accurate beats long and wrong
-4. Stay within budget: <300 lines top-level, <100 lines subdirectory
+It doesn't say what billing does, what it exports or what uses it. An agent working there reads that in the code.

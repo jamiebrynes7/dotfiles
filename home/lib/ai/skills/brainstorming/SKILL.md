@@ -73,7 +73,7 @@ The spec records decisions and verified facts — interfaces, contracts, option 
 
 ### Specs are point-in-time
 
-A spec records what was decided, and why, on a date. It is not living documentation: once work lands, the code is the source of truth, and durable conventions belong in the project's `CLAUDE.md`/`AGENTS.md`, not the spec.
+A spec records what was decided, and why, on a date. It is not living documentation: once work lands, the code is the source of truth, and a convention that outlives the spec is recorded the way the project documents such things. It goes into `CLAUDE.md`/`AGENTS.md` only if it passes the test in the `writing-claude-md-files` skill.
 
 - Start every spec with a short header:
 

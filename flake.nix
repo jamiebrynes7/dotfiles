@@ -316,6 +316,8 @@
               nixfmt = mkNixfmtCheck darwinPkgs;
               paseo-plugin-requirements = darwinPkgs.callPackage ./packages/paseo/plugin-requirements.nix { };
               paseo-repo-profiles = darwinPkgs.callPackage ./home/lib/paseo-repo-profiles/check.nix { };
+              # Goes red when an input update breaks the patch.
+              mac-app-util = darwinPkgs.callPackage ./home/mac-app-util/package.nix { inherit inputs; };
             };
           x86_64-linux =
             self.packages.x86_64-linux

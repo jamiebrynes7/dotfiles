@@ -1,5 +1,5 @@
 { home, inputs }:
-{ pkgs, ... }:
+{ lib, ... }:
 let
   programsDir = builtins.readDir ./programs/.;
   programs = builtins.map (name: ./programs/${name}) (
@@ -18,9 +18,7 @@ in
     home
     ./profiles.nix
     ./ai-skills.nix
-    # Inert on Linux: mac-app-util's `systems` input is nix-systems/default-darwin,
-    # so its `enable` default (does self.packages have this system?) is false there.
-    inputs.mac-app-util.homeManagerModules.default
+    (lib.modules.importApply ./mac-app-util { inherit inputs; })
   ]
   ++ programs;
 }

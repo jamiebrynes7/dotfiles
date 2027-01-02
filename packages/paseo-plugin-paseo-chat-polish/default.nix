@@ -21,6 +21,21 @@ buildNpmPackage {
 
   npmDepsHash = "sha256-4lXUt3JOwjm4VQ8Udycu75rtTly8BjAqT2RSydT0SDc=";
 
+  # Upstream shrinks only four of the pills above the composer to 24px, by test id;
+  # every other one, such as last-response's, keeps Paseo's 32px. Match the whole row
+  # instead. `:where()` keeps the rule's specificity, so the parent pill's own padding
+  # rule after it still wins. Drop this once upstream's rule covers plugin pills.
+  postPatch =
+    let
+      pills = ''[data-testid="subagents-track-header"], [data-testid="background-work"], [data-testid="composer-diff-stat-pill"], [data-testid="composer-parent-agent-pill"]'';
+      row = '':where([data-testid="composer-track-scroll"]) [role="button"]'';
+    in
+    ''
+      substituteInPlace client/web/restyle-css.ts \
+        --replace-fail ${lib.escapeShellArg ":is(${pills}) { height: 24px"} \
+          ${lib.escapeShellArg ":is(${pills}, ${row}) { height: 24px"}
+    '';
+
   # The manifest's `build` step (`npm ci --omit=dev --ignore-scripts`) only runs for
   # git installs, never for a directory source, so it is reproduced here. sharp ships
   # prebuilt per-platform binaries as optional dependencies, so no install script is
